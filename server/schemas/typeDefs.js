@@ -215,6 +215,7 @@ type HealthYear {
     pledged: Float
     pending: Float
     spent: Float
+    isCurrent: Boolean
 }
 
 type HealthStats {

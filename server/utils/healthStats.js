@@ -1,8 +1,10 @@
 const { Pledge, QBOpen, MenuItem } = require('../models');
 
 const YEARS = [
-    { year: '1447-48', qbPrefix: 'FMB-1447-', start: '2026-03-01', end: '2027-02-04' },
-    { year: '1448-49', qbPrefix: 'FMB-1448-', start: '2027-03-01', end: '2028-01-21' },
+    { year: '1445-46', qbPrefix: 'FMB-1445-', start: '2024-04-15', end: '2025-03-29', acceptedOnly: false },
+    { year: '1446-47', qbPrefix: 'FMB-1446-', start: '2025-03-30', end: '2026-02-28', acceptedOnly: false },
+    { year: '1447-48', qbPrefix: 'FMB-1447-', start: '2026-03-01', end: '2027-02-04', acceptedOnly: true },
+    { year: '1448-49', qbPrefix: 'FMB-1448-', start: '2027-03-01', end: '2028-01-21', acceptedOnly: true },
 ];
 
 const OVERHEAD = 1.08;
@@ -15,10 +17,10 @@ let inFlight = null;
 
 const sumOf = (rows) => rows[0]?.total || 0;
 
-const computeYear = async ({ year, qbPrefix, start, end }) => {
+const computeYear = async ({ year, qbPrefix, start, end, acceptedOnly }) => {
     const [pledgeRows, pendingRows, spendRows] = await Promise.all([
         Pledge.aggregate([
-            { $match: { period: year, status: 'ACCEPTED' } },
+            { $match: acceptedOnly ? { period: year, status: 'ACCEPTED' } : { period: year } },
             { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
         QBOpen.aggregate([
@@ -49,7 +51,18 @@ const computeYear = async ({ year, qbPrefix, start, end }) => {
     };
 };
 
-const getHealthStats = async () => {
+const currentYear = () => {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: TIMEZONE });
+    const started = YEARS.filter((y) => y.start <= today);
+    return (started[started.length - 1] || YEARS[0]).year;
+};
+
+const withCurrent = (stats) => {
+    const current = currentYear();
+    return { years: stats.years.map((y) => ({ ...y, isCurrent: y.year === current })) };
+};
+
+const loadStats = async () => {
     if (cache && Date.now() - cachedAt < CACHE_TTL_MS) {
         return cache;
     }
@@ -66,5 +79,7 @@ const getHealthStats = async () => {
     }
     return inFlight;
 };
+
+const getHealthStats = async () => withCurrent(await loadStats());
 
 module.exports = { getHealthStats };

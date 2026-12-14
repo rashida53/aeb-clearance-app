@@ -5,6 +5,7 @@
 
 .healthYearToggle {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-bottom: 24px;
@@ -108,11 +109,11 @@
 }
 
 .healthRingTrack {
-  stroke: #eef1f4;
+  stroke: #B88A00;
 }
 
 .healthRingPending {
-  stroke: #B88A00;
+  stroke: #7D8790;
 }
 
 .healthRing text {
@@ -159,12 +160,11 @@
 }
 
 .healthSwatchPledged {
-  background: #eef1f4;
-  border: 1px solid #c5ccd4;
+  background: #B88A00;
 }
 
 .healthSwatchPending {
-  background: #B88A00;
+  background: #7D8790;
 }
 
 .healthBars {
@@ -256,7 +256,15 @@
     gap: 10px;
   }
 
+  .healthYearToggle {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
   .healthYearBtn {
-    padding: 10px 20px;
+    padding: 10px 12px;
   }
 }

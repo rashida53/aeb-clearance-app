@@ -8,6 +8,7 @@ export const GET_HEALTH_STATS = gql`
                 pledged
                 pending
                 spent
+                isCurrent
             }
         }
     }

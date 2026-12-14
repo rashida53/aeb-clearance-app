@@ -93,7 +93,7 @@ const Health = () => {
     const { data, loading, error } = useQuery(GET_HEALTH_STATS);
     const years = data?.getHealthStats?.years || [];
     const [selectedYear, setSelectedYear] = useState(null);
-    const current = years.find((y) => y.year === selectedYear) || years[0];
+    const current = years.find((y) => y.year === selectedYear) || years.find((y) => y.isCurrent) || years[0];
 
     if (loading) {
         return (
