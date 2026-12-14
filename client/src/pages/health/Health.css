@@ -33,10 +33,6 @@
     background: var(--color-navy);
     color: var(--color-gold);
   }
-
-  .healthColumns:hover .healthColumnBar {
-    opacity: 0.55;
-  }
 }
 
 .healthStats {
@@ -218,94 +214,6 @@
   text-align: center;
 }
 
-.healthColumns {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  overflow-x: auto;
-  padding-top: 48px;
-}
-
-.healthColumn {
-  position: relative;
-  flex: 1 0 44px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: var(--font-body);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.healthColumnValue {
-  font-size: 12px;
-  color: #555;
-}
-
-.healthColumnBarArea {
-  height: 160px;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.healthColumnBar {
-  width: 70%;
-  max-width: 36px;
-  height: var(--pct);
-  background: #1F5A96;
-  border-radius: 4px 4px 0 0;
-  transition: opacity 0.2s ease;
-}
-
-.healthColumns .healthColumn.active .healthColumnBar {
-  opacity: 1;
-}
-
-.healthColumnLabel {
-  font-size: 12px;
-  color: #333;
-  white-space: nowrap;
-}
-
-.healthTooltip {
-  position: absolute;
-  bottom: calc(100% - 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--color-navy);
-  color: var(--color-white);
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  white-space: nowrap;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.healthTooltip.alignStart {
-  left: 0;
-  transform: none;
-}
-
-.healthTooltip.alignEnd {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-.healthTooltip strong {
-  color: var(--color-gold);
-}
-
 @media (max-width: 768px) {
   .healthStats {
     gap: 12px;
@@ -325,65 +233,6 @@
 }
 
 @media (max-width: 540px) {
-  .healthColumns {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding-top: 0;
-    overflow-x: visible;
-  }
-
-  .healthColumn {
-    flex: none;
-    display: grid;
-    grid-template-columns: 52px 1fr 56px;
-    align-items: center;
-    gap: 10px;
-    cursor: default;
-  }
-
-  .healthColumnLabel {
-    grid-column: 1;
-    grid-row: 1;
-    text-align: left;
-    font-size: 14px;
-  }
-
-  .healthColumnBarArea {
-    grid-column: 2;
-    grid-row: 1;
-    height: 18px;
-    justify-content: flex-start;
-    background: #eef1f4;
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .healthColumnBar {
-    height: 100%;
-    width: var(--pct);
-    max-width: none;
-    border-radius: 0 4px 4px 0;
-  }
-
-  .healthColumnValue {
-    grid-column: 3;
-    grid-row: 1;
-    text-align: right;
-    font-size: 14px;
-    font-weight: bold;
-    color: var(--color-navy);
-  }
-
-  .healthColumns .healthColumnBar,
-  .healthColumns:hover .healthColumnBar {
-    opacity: 1;
-  }
-
-  .healthTooltip {
-    display: none;
-  }
-
   .healthStats {
     grid-template-columns: 1fr;
     gap: 10px;

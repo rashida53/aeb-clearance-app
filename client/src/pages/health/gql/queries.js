@@ -8,10 +8,6 @@ export const GET_HEALTH_STATS = gql`
                 pledged
                 pending
                 spent
-                monthlySpend {
-                    month
-                    amount
-                }
             }
         }
     }

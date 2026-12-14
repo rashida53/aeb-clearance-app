@@ -210,17 +210,11 @@ type Query {
     getHealthStats: HealthStats
 }
 
-type HealthMonthSpend {
-    month: String
-    amount: Float
-}
-
 type HealthYear {
     year: String
     pledged: Float
     pending: Float
     spent: Float
-    monthlySpend: [HealthMonthSpend]
 }
 
 type HealthStats {

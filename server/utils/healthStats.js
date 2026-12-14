@@ -16,9 +16,9 @@ let inFlight = null;
 const sumOf = (rows) => rows[0]?.total || 0;
 
 const computeYear = async ({ year, qbPrefix, start, end }) => {
-    const [pledgeRows, pendingRows, monthRows] = await Promise.all([
+    const [pledgeRows, pendingRows, spendRows] = await Promise.all([
         Pledge.aggregate([
-            { $match: { period: year, status: { $ne: 'DECLINED' } } },
+            { $match: { period: year, status: 'ACCEPTED' } },
             { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
         QBOpen.aggregate([
@@ -33,22 +33,19 @@ const computeYear = async ({ year, qbPrefix, start, end }) => {
                 },
             },
             { $match: { localDay: { $gte: start, $lte: end } } },
-            { $group: { _id: { $substrBytes: ['$localDay', 0, 7] }, total: { $sum: '$amount' } } },
-            { $sort: { _id: 1 } },
+            { $group: { _id: null, total: { $sum: '$amount' } } },
         ]),
     ]);
 
     const pledged = sumOf(pledgeRows);
     const pending = sumOf(pendingRows);
-    const monthlySpend = monthRows.map((m) => ({ month: m._id, amount: m.total * OVERHEAD }));
-    const spent = monthlySpend.reduce((sum, m) => sum + m.amount, 0);
+    const spent = sumOf(spendRows) * OVERHEAD;
 
     return {
         year,
         pledged,
         pending,
         spent,
-        monthlySpend,
     };
 };
 

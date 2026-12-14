@@ -13,9 +13,6 @@ const wholeFormatter = new Intl.NumberFormat('en-US', {
 
 const formatWhole = (amount) => wholeFormatter.format(amount || 0);
 
-const formatMonth = (month) =>
-    new Date(`${month}-01T12:00:00`).toLocaleString('en-US', { month: 'short', year: '2-digit' });
-
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
 const RING_RADIUS = 70;
@@ -88,40 +85,6 @@ const CompareBars = ({ pledged, pending, spent }) => {
                     We have spent <strong>{percent(spent, pledged)}%</strong> of pledged amount.
                 </p>
             )}
-        </div>
-    );
-};
-
-const MonthlySpend = ({ months }) => {
-    const [active, setActive] = useState(null);
-    const max = Math.max(...months.map((m) => m.amount), 1);
-
-    return (
-        <div className="healthColumns">
-            {months.map((m, i) => (
-                <button
-                    type="button"
-                    key={m.month}
-                    className={`healthColumn ${active === m.month ? 'active' : ''}`}
-                    onMouseEnter={() => setActive(m.month)}
-                    onMouseLeave={() => setActive(null)}
-                    onFocus={() => setActive(m.month)}
-                    onBlur={() => setActive(null)}
-                    aria-label={`${formatMonth(m.month)}: ${formatWhole(m.amount)}`}
-                >
-                    <span className="healthColumnValue">{formatCompactCurrency(m.amount)}</span>
-                    <span className="healthColumnBarArea">
-                        <span className="healthColumnBar" style={{ '--pct': `${(m.amount / max) * 100}%` }} />
-                    </span>
-                    <span className="healthColumnLabel">{formatMonth(m.month)}</span>
-                    {active === m.month && (
-                        <span className={`healthTooltip ${i === 0 ? 'alignStart' : ''} ${i === months.length - 1 ? 'alignEnd' : ''}`}>
-                            {formatMonth(m.month)}
-                            <strong>{formatWhole(m.amount)}</strong>
-                        </span>
-                    )}
-                </button>
-            ))}
         </div>
     );
 };
@@ -204,13 +167,6 @@ const Health = () => {
                         <CompareBars pledged={current.pledged} pending={current.pending} spent={current.spent} />
                     </div>
                 </div>
-
-                {current.monthlySpend.length > 0 && (
-                    <div className="healthPanel healthPanelWide">
-                        <h2 className="healthPanelTitle">Spending by Month</h2>
-                        <MonthlySpend months={current.monthlySpend} />
-                    </div>
-                )}
             </div>
         </>
     );
