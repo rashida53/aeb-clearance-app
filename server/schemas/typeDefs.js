@@ -207,6 +207,24 @@ type Query {
     getMyMasjidNiyyat: MasjidNiyyat
     getMasjidDashboard: [MasjidDashboardRow]
     getMasjidNiyyatForUser(userId: ID!): MasjidNiyyat
+    getHealthStats: HealthStats
+}
+
+type HealthMonthSpend {
+    month: String
+    amount: Float
+}
+
+type HealthYear {
+    year: String
+    pledged: Float
+    pending: Float
+    spent: Float
+    monthlySpend: [HealthMonthSpend]
+}
+
+type HealthStats {
+    years: [HealthYear]
 }
 
 type HuqooqExportRow {

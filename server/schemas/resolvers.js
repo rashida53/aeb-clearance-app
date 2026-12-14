@@ -4,6 +4,7 @@ const { AuthenticationError } = require('apollo-server-express');
 const { SendHtmlEmail, SendAppointmentEmail } = require('../utils/email');
 const { encrypt, decrypt } = require('../utils/encryption');
 const { destroyImage } = require('../utils/cloudinary');
+const { getHealthStats } = require('../utils/healthStats');
 
 const resolvers = {
     Query: {
@@ -470,6 +471,13 @@ const resolvers = {
                 ut: commitment.ut,
                 schedule: commitment.schedule,
             };
+        },
+
+        getHealthStats: async (parent, args, context) => {
+            if (!context.user) {
+                throw new AuthenticationError('You must be logged in');
+            }
+            return getHealthStats();
         },
 
         getFmbPledge: async (parent, { userId, year }, context) => {

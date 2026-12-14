@@ -22,6 +22,7 @@ const Review = lazy(() => import('./pages/review/Review'));
 const Takhmeen = lazy(() => import('./pages/takhmeen/Takhmeen'));
 const MasjidPage = lazy(() => import('./pages/masjid/Masjid'));
 const Chat = lazy(() => import('./pages/chat/Chat'));
+const Health = lazy(() => import('./pages/health/Health'));
 
 const httpLink = createHttpLink({
   uri: '/graphql',
@@ -72,6 +73,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Wajebaat />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/health"
+            element={
+              <PrivateRoute>
+                <Health />
               </PrivateRoute>
             }
           />
