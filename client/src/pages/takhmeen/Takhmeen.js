@@ -16,7 +16,7 @@ const formatCurrency = (amount) =>
 const formatFmb = (amount, status) => {
     if (amount == null) return 'PENDING';
     const amt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
-    return status === 'PENDING' ? `${amt} (PENDING)` : amt;
+    return status === 'PENDING' || status === 'DECLINED' ? `${amt} (PENDING)` : amt;
 };
 
 export default function Takhmeen() {
