@@ -56,7 +56,6 @@ export const GET_CHECK_IN_DATA = gql`
             }
             masjid {
                 t1
-                t2
                 adaa
             }
         }

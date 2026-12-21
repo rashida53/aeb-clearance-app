@@ -20,9 +20,6 @@ const masjidSchema = new Schema(
         t1: {
             type: Number,
         },
-        t2: {
-            type: Number,
-        },
         adaa: {
             type: Number,
         },

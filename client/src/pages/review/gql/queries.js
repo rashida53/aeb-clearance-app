@@ -15,7 +15,6 @@ export const GET_MASJID_NIYYAT_FOR_USER = gql`
     query getMasjidNiyyatForUser($userId: ID!) {
         getMasjidNiyyatForUser(userId: $userId) {
             t1
-            t2
             adaa
         }
     }

@@ -432,7 +432,6 @@ const resolvers = {
                 } : null,
                 masjid: masjidRecord ? {
                     t1: masjidRecord.t1 ?? null,
-                    t2: masjidRecord.t2 ?? null,
                     adaa: masjidRecord.adaa ?? null,
                 } : null,
             };
@@ -552,11 +551,10 @@ const resolvers = {
             return users.map(u => {
                 const m = masjidMap[u.hofIts];
                 const t1 = m?.t1 || 0;
-                const t2 = m?.t2 || 0;
                 const adaa = m?.adaa || 0;
                 const pending = !m || m.t1 == null;
                 const progress = !pending && t1 > 0 ? Math.round((adaa / t1) * 100) : 0;
-                return { user: u, t1, t2, adaa, progress, pending };
+                return { user: u, t1, adaa, progress, pending };
             });
         },
 
@@ -571,7 +569,7 @@ const resolvers = {
             const doc = await Masjid.findOne({ its: user.hofIts });
             if (!doc || doc.t1 == null) return null;
 
-            return { t1: doc.t1, t2: doc.t2, adaa: doc.adaa || 0 };
+            return { t1: doc.t1, adaa: doc.adaa || 0 };
         },
 
         getMyMasjidNiyyat: async (parent, args, context) => {
@@ -585,7 +583,7 @@ const resolvers = {
             const doc = await Masjid.findOne({ its: user.hofIts });
             if (!doc || doc.t1 == null) return null;
 
-            return { t1: doc.t1, t2: doc.t2, adaa: doc.adaa || 0 };
+            return { t1: doc.t1, adaa: doc.adaa || 0 };
         },
     },
 
@@ -1337,7 +1335,7 @@ ${laagatHtml}
             };
         },
 
-        upsertMasjidNiyyat: async (parent, { userId, t1, t2 }, context) => {
+        upsertMasjidNiyyat: async (parent, { userId, t1 }, context) => {
             if (!context.user) {
                 throw new AuthenticationError('You must be logged in');
             }
@@ -1350,7 +1348,6 @@ ${laagatHtml}
                 {
                     $set: {
                         t1,
-                        t2,
                         user: user._id,
                         facilitator: context.user.userId,
                     },

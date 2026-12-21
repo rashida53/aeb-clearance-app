@@ -36,10 +36,8 @@ const BalanceCard = ({ balance }) => (
 
 const ANIM_DURATION = 2000;
 
-const MasjidNiyyatBar = ({ t1, t2, adaa }) => {
-    const max = t2 || t1;
-    const targetPct = max > 0 ? Math.min((adaa / max) * 100, 100) : 0;
-    const t1Pct = max > 0 ? (t1 / max) * 100 : 0;
+const MasjidNiyyatBar = ({ t1, adaa }) => {
+    const targetPct = t1 > 0 ? Math.min((adaa / t1) * 100, 100) : 0;
 
     const [animPct, setAnimPct] = useState(0);
     const [displayAdaa, setDisplayAdaa] = useState(0);
@@ -76,18 +74,11 @@ const MasjidNiyyatBar = ({ t1, t2, adaa }) => {
             <div className="niyyatBarWrap">
                 <div className="niyyatTrack">
                     <div className="niyyatFill" style={{ width: `${animPct}%` }} />
-                    <div className="niyyatMilestone niyyatMilestoneMid" style={{ left: `${t1Pct}%` }}>
+                    <div className="niyyatMilestone niyyatMilestoneEnd" style={{ right: 0 }}>
                         <div className="niyyatMilestoneLine" />
                         <div className="niyyatMilestoneLabel">
                             <span className="niyyatMilestoneName">Niyyat</span>
                             <NiyyatAmount full={formatWholeCurrency(t1)} short={formatCompactCurrency(t1)} />
-                        </div>
-                    </div>
-                    <div className="niyyatMilestone niyyatMilestoneEnd" style={{ right: 0 }}>
-                        <div className="niyyatMilestoneLine" />
-                        <div className="niyyatMilestoneLabel">
-                            <span className="niyyatMilestoneName">Future Niyyat</span>
-                            <NiyyatAmount full={formatWholeCurrency(t2)} short={formatCompactCurrency(t2)} />
                         </div>
                     </div>
                     <div className="niyyatAdaa">
@@ -179,7 +170,6 @@ const OpenBalances = () => {
                 {!niyyatLoading && niyyatData?.getMyMasjidNiyyat && (
                     <MasjidNiyyatBar
                         t1={niyyatData.getMyMasjidNiyyat.t1}
-                        t2={niyyatData.getMyMasjidNiyyat.t2}
                         adaa={niyyatData.getMyMasjidNiyyat.adaa}
                     />
                 )}

@@ -14,10 +14,8 @@ const formatMillions = (amount) => `$${((amount || 0) / 1e6).toFixed(2)}M`;
 
 const ANIM_DURATION = 2000;
 
-function OverallBar({ t1, t2, adaa }) {
-    const max = t2 || t1;
-    const targetPct = max > 0 ? Math.min((adaa / max) * 100, 100) : 0;
-    const t1Pct = max > 0 ? (t1 / max) * 100 : 0;
+function OverallBar({ t1, adaa }) {
+    const targetPct = t1 > 0 ? Math.min((adaa / t1) * 100, 100) : 0;
 
     const [animPct, setAnimPct] = useState(0);
     const [displayAdaa, setDisplayAdaa] = useState(0);
@@ -54,18 +52,11 @@ function OverallBar({ t1, t2, adaa }) {
             <div className="niyyatBarWrap">
                 <div className="niyyatTrack">
                     <div className="niyyatFill" style={{ width: `${animPct}%` }} />
-                    <div className="niyyatMilestone niyyatMilestoneMid" style={{ left: `${t1Pct}%` }}>
+                    <div className="niyyatMilestone niyyatMilestoneEnd" style={{ right: 0 }}>
                         <div className="niyyatMilestoneLine" />
                         <div className="niyyatMilestoneLabel">
                             <span className="niyyatMilestoneName">Niyyat</span>
                             <NiyyatAmount full={formatMillions(t1)} short={formatMillions(t1)} />
-                        </div>
-                    </div>
-                    <div className="niyyatMilestone niyyatMilestoneEnd" style={{ right: 0 }}>
-                        <div className="niyyatMilestoneLine" />
-                        <div className="niyyatMilestoneLabel">
-                            <span className="niyyatMilestoneName">Future Niyyat</span>
-                            <NiyyatAmount full={formatMillions(t2)} short={formatMillions(t2)} />
                         </div>
                     </div>
                     <div className="niyyatAdaa">
@@ -86,7 +77,6 @@ function TakhmeenForm({ onSaved }) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedUser, setSelectedUser] = useState(null);
     const [t1, setT1] = useState('');
-    const [t2, setT2] = useState('');
     const [saving, setSaving] = useState(false);
     const [success, setSuccess] = useState('');
     const [error, setError] = useState('');
@@ -100,14 +90,12 @@ function TakhmeenForm({ onSaved }) {
         const n = niyyatData?.getMasjidNiyyatForUser;
         if (!n) return;
         setT1(n.t1 != null ? String(n.t1) : '');
-        setT2(n.t2 != null ? String(n.t2) : '');
     }, [niyyatData]);
 
     const handleSelectUser = (user) => {
         setSelectedUser(user);
         setSearchTerm('');
         setT1('');
-        setT2('');
         setSuccess('');
         setError('');
         getNiyyat({ variables: { userId: user._id } });
@@ -119,7 +107,7 @@ function TakhmeenForm({ onSaved }) {
         setSuccess('');
         try {
             await upsertMasjidNiyyat({
-                variables: { userId: selectedUser._id, t1: parseFloat(t1) || 0, t2: parseFloat(t2) || 0 },
+                variables: { userId: selectedUser._id, t1: parseFloat(t1) || 0 },
             });
             setSuccess('Saved');
             if (onSaved) onSaved();
@@ -129,7 +117,7 @@ function TakhmeenForm({ onSaved }) {
         setSaving(false);
     };
 
-    const isValid = selectedUser && t1 && t2;
+    const isValid = selectedUser && t1;
 
     return (
         <div className="adminSection">
@@ -141,7 +129,7 @@ function TakhmeenForm({ onSaved }) {
                     type="text"
                     placeholder="HOF Name"
                     value={selectedUser ? selectedUser.fullName : searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setSelectedUser(null); setT1(''); setT2(''); setSuccess(''); }}
+                    onChange={(e) => { setSearchTerm(e.target.value); setSelectedUser(null); setT1(''); setSuccess(''); }}
                 />
                 {filtered.length > 0 && !selectedUser && (
                     <div className="ciSearchResults">
@@ -164,10 +152,6 @@ function TakhmeenForm({ onSaved }) {
                     <div className="adminFormGroup">
                         <label>Niyyat</label>
                         <input type="number" value={t1} onChange={(e) => setT1(e.target.value)} min="0" className="masjidTakhmeenInput" />
-                    </div>
-                    <div className="adminFormGroup">
-                        <label>Future Niyyat</label>
-                        <input type="number" value={t2} onChange={(e) => setT2(e.target.value)} min="0" className="masjidTakhmeenInput" />
                     </div>
                     {error && <p className="adminError">{error}</p>}
                     {success && <p className="adminSuccess">{success}</p>}
@@ -254,7 +238,6 @@ function MasjidTable({ rows }) {
                             <th className="masjidSortable" onClick={() => handleSort('TAKHMEEN')}>
                                 Takhmeen {sortBy === 'TAKHMEEN' && '▾'}
                             </th>
-                            <th>Future Takhmeen</th>
                             <th>Adaa</th>
                             <th className="masjidSortable" onClick={() => handleSort('PROGRESS')}>
                                 Progress {sortBy === 'PROGRESS' && '▾'}
@@ -267,7 +250,6 @@ function MasjidTable({ rows }) {
                                 <td>{r.user.fullName}</td>
                                 <td>{r.user.zone || '—'}</td>
                                 <td>{r.pending ? '—' : formatWholeCurrency(r.t1)}</td>
-                                <td>{r.pending ? '—' : formatWholeCurrency(r.t2)}</td>
                                 <td>{r.pending ? '—' : formatWholeCurrency(r.adaa)}</td>
                                 <td>
                                     {r.pending ? (
@@ -298,7 +280,6 @@ export default function MasjidPage() {
     const rows = data?.getMasjidDashboard || [];
 
     const totalT1 = rows.reduce((s, r) => s + (r.t1 || 0), 0);
-    const totalT2 = rows.reduce((s, r) => s + (r.t2 || 0), 0);
     const totalAdaa = rows.reduce((s, r) => s + (r.adaa || 0), 0);
 
     return (
@@ -313,7 +294,7 @@ export default function MasjidPage() {
                     <p>Loading...</p>
                 ) : (
                     <>
-                        <OverallBar t1={totalT1} t2={totalT2} adaa={totalAdaa} />
+                        <OverallBar t1={totalT1} adaa={totalAdaa} />
                         <TakhmeenForm onSaved={refetch} />
                         <MasjidTable rows={rows} />
                     </>

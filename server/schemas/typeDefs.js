@@ -159,7 +159,6 @@ type CheckInData {
 
 type MasjidInfo {
     t1: Float
-    t2: Float
     adaa: Float
 }
 
@@ -170,14 +169,12 @@ type FmbPledgeInfo {
 
 type MasjidNiyyat {
     t1: Float
-    t2: Float
     adaa: Float
 }
 
 type MasjidDashboardRow {
     user: ActiveUser
     t1: Float
-    t2: Float
     adaa: Float
     progress: Float
     pending: Boolean
@@ -254,7 +251,7 @@ type Mutation {
     upsertCommitmentForUser(userId: ID!, kr: Float, ut: Float, year: String!, schedule: String): Commitment
     upsertACHForUser(userId: ID!, accountNumber: String, routingNumber: String, check: String, signature: String): Boolean
     upsertTakhmeen(userId: ID!, year: String!, wajebaat: Float, sf: Float, wcheck: String, sfcheck: String, ha: Boolean, na: Boolean, reason: String): Takhmeen
-    upsertMasjidNiyyat(userId: ID!, t1: Float!, t2: Float!): Boolean
+    upsertMasjidNiyyat(userId: ID!, t1: Float!): Boolean
     deleteACH(achId: ID!): Boolean
 }
 `;

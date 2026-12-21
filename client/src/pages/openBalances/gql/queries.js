@@ -29,7 +29,6 @@ export const GET_MY_MASJID_NIYYAT = gql`
     query getMyMasjidNiyyat {
         getMyMasjidNiyyat {
             t1
-            t2
             adaa
         }
     }

@@ -601,21 +601,6 @@ label {
   .niyyatAmtShort {
     display: inline;
   }
-
-  /* Hang the Niyyat label to the left of its tick so it can't run into the
-     right-aligned Future Niyyat label. */
-  .niyyatMilestoneMid {
-    transform: translateX(calc(-100% + 1px));
-  }
-
-  .niyyatMilestoneMid .niyyatMilestoneLine {
-    margin-left: auto;
-    margin-right: 0;
-  }
-
-  .niyyatMilestoneMid .niyyatMilestoneLabel {
-    align-items: flex-end;
-  }
 }
 
 @media (max-width: 380px) {
@@ -1263,7 +1248,7 @@ label {
 }
 
 /* Review page Masjid Niyyat bar: keep amounts modest (matching "Total Due")
-   so the Niyyat / Future Niyyat labels don't blow up and overlap. */
+   so the Niyyat / Adaa labels don't blow up and overlap. */
 .reviewPastApprovalsSection .niyyatMilestoneAmt {
   font-size: 18px;
 }
