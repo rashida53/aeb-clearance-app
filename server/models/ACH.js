@@ -28,6 +28,14 @@ const achSchema = new Schema(
             type: String,
             default: null,
         },
+        checkFormat: {
+            type: String,
+            default: null,
+        },
+        signatureFormat: {
+            type: String,
+            default: null,
+        },
     },
     {
         collection: 'ach',

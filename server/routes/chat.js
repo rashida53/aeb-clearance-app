@@ -1,8 +1,7 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
 const { streamTurn } = require('../agent/graph');
+const auth = require('../utils/auth');
 
-const secret = process.env.JWT_SECRET || 'clearance-dev-secret';
 const router = express.Router();
 
 // Server-side auth — this is the real gate (the React PrivateRoute is only UX).
@@ -15,13 +14,12 @@ function verifyToken(req, res, next) {
     if (!token) {
         return res.status(401).json({ error: 'Missing token' });
     }
-    try {
-        const { data } = jwt.verify(token, secret);
-        req.user = data;
-        return next();
-    } catch {
+    const user = auth.verifyToken(token);
+    if (!user) {
         return res.status(401).json({ error: 'Invalid token' });
     }
+    req.user = user;
+    return next();
 }
 
 function requireChatAdmin(req, res, next) {

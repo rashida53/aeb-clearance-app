@@ -73,8 +73,8 @@ export const LOOKUP_ACH = gql`
                 fullName
                 hofIts
             }
-            accountNumber
-            routingNumber
+            accountLast4
+            routingLast4
         }
     }
 `;
@@ -87,10 +87,12 @@ export const GET_ALL_ACH = gql`
                 _id
                 fullName
             }
-            accountNumber
-            routingNumber
-            check
-            signature
+            accountLast4
+            routingLast4
+            hasCheck
+            hasSignature
+            checkUrl
+            signatureUrl
         }
     }
 `;

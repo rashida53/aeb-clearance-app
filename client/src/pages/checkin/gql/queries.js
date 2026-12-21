@@ -29,10 +29,12 @@ export const GET_CHECK_IN_DATA = gql`
             lastYearUt
             ach {
                 _id
-                accountNumber
-                routingNumber
-                check
-                signature
+                accountLast4
+                routingLast4
+                hasCheck
+                hasSignature
+                checkUrl
+                signatureUrl
             }
             openPledges {
                 _id

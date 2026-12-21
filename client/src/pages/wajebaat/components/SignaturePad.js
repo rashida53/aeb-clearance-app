@@ -1,20 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
-import { Image } from 'cloudinary-react';
-import { uploadToCloudinary, CLOUD_NAME } from '../../../utils/cloudinary';
+import useAchUpload from '../../../utils/useAchUpload';
 
-export default function SignaturePad({ value, onChange }) {
+export default function SignaturePad({ value, onChange, userId, existingUrl, hasExisting }) {
     const sigRef = useRef(null);
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState('');
-    const [editing, setEditing] = useState(!value);
+    const [editing, setEditing] = useState(!value && !hasExisting);
     const [empty, setEmpty] = useState(true);
+    const [preview, setPreview] = useState(null);
+    const [isExistingUrlBroken, setIsExistingUrlBroken] = useState(false);
+    const upload = useAchUpload(userId);
 
     // The signature may load in asynchronously (e.g. on the check-in screen).
     // When an existing value arrives, collapse to the preview + Re-sign view.
     useEffect(() => {
-        if (value) setEditing(false);
-    }, [value]);
+        if (!value) setPreview(null);
+        setEditing(!value && !hasExisting);
+    }, [value, hasExisting]);
+
+    useEffect(() => {
+        setIsExistingUrlBroken(false);
+    }, [existingUrl]);
 
     const clear = () => {
         if (sigRef.current) sigRef.current.clear();
@@ -32,11 +39,12 @@ export default function SignaturePad({ value, onChange }) {
             // Use getCanvas() rather than getTrimmedCanvas() — the alpha build's
             // trim-canvas import is broken ("trim_canvas... is not a function").
             const dataUrl = sigRef.current.getCanvas().toDataURL('image/png');
-            const publicId = await uploadToCloudinary(dataUrl);
+            const publicId = await upload('signature', dataUrl);
+            setPreview(dataUrl);
             onChange(publicId);
             setEditing(false);
         } catch (err) {
-            console.error('Signature upload failed:', err, err?.response?.data);
+            console.error('Signature upload failed:', err?.message);
             const detail = err?.response?.data?.error?.message || err?.message || 'unknown error';
             setError(`Upload failed: ${detail}`);
         } finally {
@@ -48,9 +56,18 @@ export default function SignaturePad({ value, onChange }) {
         <div className="wjFormGroup signatureGroup">
             <label>Signature</label>
 
-            {value && !editing ? (
+            {(value || hasExisting) && !editing ? (
                 <div className="signaturePreview">
-                    <Image cloudName={CLOUD_NAME} publicId={value} width="300" crop="fit" alt="Signature" />
+                    {preview || (existingUrl && !isExistingUrlBroken) ? (
+                        <img
+                            src={preview || existingUrl}
+                            width="300"
+                            alt="Signature"
+                            onError={() => !preview && setIsExistingUrlBroken(true)}
+                        />
+                    ) : (
+                        <p className="checkHint">A signature is on file.</p>
+                    )}
                     <button
                         type="button"
                         className="wjBtnSecondary"

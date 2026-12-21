@@ -16,11 +16,13 @@ export const GET_MY_WAJEBAAT_STATUS = gql`
             }
             ach {
                 _id
-                accountNumber
-                routingNumber
+                accountLast4
+                routingLast4
                 authorized
-                check
-                signature
+                hasCheck
+                hasSignature
+                checkUrl
+                signatureUrl
             }
             bookedSlot {
                 _id

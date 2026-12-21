@@ -63,10 +63,10 @@ export default function Checkin() {
         setKr(ciData.commitment?.kr != null ? String(ciData.commitment.kr) : '');
         setUt(ciData.commitment?.ut != null ? String(ciData.commitment.ut) : '');
         setSchedule(ciData.commitment?.schedule || '');
-        setAccountNumber(ciData.ach?.accountNumber || '');
-        setRoutingNumber(ciData.ach?.routingNumber || '');
-        setCheck(ciData.ach?.check || null);
-        setSignature(ciData.ach?.signature || null);
+        setAccountNumber('');
+        setRoutingNumber('');
+        setCheck(null);
+        setSignature(null);
         setWcheck(ciData.takhmeen?.wcheck || '');
         setSfcheck(ciData.takhmeen?.sfcheck || '');
     }, [ciData]);
@@ -216,6 +216,8 @@ export default function Checkin() {
                                                 className="ciInput"
                                                 type="text"
                                                 value={accountNumber}
+                                                placeholder={ciData?.ach?.accountLast4 ? `On file, ending ${ciData.ach.accountLast4}` : ''}
+                                                autoComplete="off"
                                                 onChange={(e) => setAccountNumber(e.target.value)}
                                             />
                                         </div>
@@ -225,6 +227,8 @@ export default function Checkin() {
                                                 className="ciInput"
                                                 type="text"
                                                 value={routingNumber}
+                                                placeholder={ciData?.ach?.routingLast4 ? `On file, ending ${ciData.ach.routingLast4}` : ''}
+                                                autoComplete="off"
                                                 onChange={(e) => setRoutingNumber(e.target.value)}
                                             />
                                         </div>
@@ -250,8 +254,20 @@ export default function Checkin() {
                                         </div>
                                     </div>
                                     <div className="ciAchMedia">
-                                        <CheckCapture value={check} onChange={setCheck} />
-                                        <SignaturePad value={signature} onChange={setSignature} />
+                                        <CheckCapture
+                                            value={check}
+                                            onChange={setCheck}
+                                            userId={selectedUser._id}
+                                            existingUrl={ciData?.ach?.checkUrl}
+                                            hasExisting={!!ciData?.ach?.hasCheck}
+                                        />
+                                        <SignaturePad
+                                            value={signature}
+                                            onChange={setSignature}
+                                            userId={selectedUser._id}
+                                            existingUrl={ciData?.ach?.signatureUrl}
+                                            hasExisting={!!ciData?.ach?.hasSignature}
+                                        />
                                     </div>
                                 </div>
 

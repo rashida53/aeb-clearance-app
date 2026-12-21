@@ -93,11 +93,27 @@ type Commitment {
 type ACHInfo {
     _id: ID
     user: ActiveUser
+    accountLast4: String
+    routingLast4: String
+    authorized: Boolean
+    hasCheck: Boolean
+    hasSignature: Boolean
+    checkUrl: String
+    signatureUrl: String
+}
+
+type ACHNumbers {
     accountNumber: String
     routingNumber: String
-    authorized: Boolean
-    check: String
-    signature: String
+}
+
+type ACHUploadTicket {
+    cloudName: String!
+    apiKey: String!
+    publicId: String!
+    timestamp: Int!
+    type: String!
+    signature: String!
 }
 
 type SlotWithDetails {
@@ -240,7 +256,9 @@ type Mutation {
     deleteSlot(slotId: ID!): Boolean
     cancelSignup(slotId: ID!): Slot
     submitCommitments(kr: Float, ut: Float, year: String!): Commitment
-    submitACH(accountNumber: String!, routingNumber: String!, schedule: String!, authorized: Boolean, check: String, signature: String): Boolean
+    submitACH(accountNumber: String, routingNumber: String, schedule: String!, authorized: Boolean, check: String, signature: String): Boolean
+    achUploadTicket(kind: String!, userId: ID): ACHUploadTicket
+    revealACH(achId: ID!): ACHNumbers
     deferACH: Boolean
     emailAppointment(emails: String!): Boolean
     bookSlot(slotId: ID!): Slot

@@ -1,5 +1,14 @@
 import { gql } from '@apollo/client';
 
+export const REVEAL_ACH = gql`
+    mutation revealACH($achId: ID!) {
+        revealACH(achId: $achId) {
+            accountNumber
+            routingNumber
+        }
+    }
+`;
+
 export const CREATE_SLOTS = gql`
     mutation createSlots($startDate: String!, $endDate: String!, $startTime: String!, $endTime: String!, $duration: Int!) {
         createSlots(startDate: $startDate, endDate: $endDate, startTime: $startTime, endTime: $endTime, duration: $duration) {

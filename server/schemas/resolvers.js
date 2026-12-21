@@ -1,12 +1,70 @@
-const { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen } = require('../models');
+const { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen, AchAudit } = require('../models');
 const { signToken } = require('../utils/auth');
-const { AuthenticationError } = require('apollo-server-express');
+const { AuthenticationError, UserInputError } = require('apollo-server-express');
 const { SendHtmlEmail, SendAppointmentEmail } = require('../utils/email');
-const { encrypt, decrypt } = require('../utils/encryption');
-const { destroyImage } = require('../utils/cloudinary');
+const { destroyImage, signAchUpload, verifyAchImage, achImageUrl } = require('../utils/cloudinary');
+const {
+    ACH_ADMIN_ROLES,
+    CHECKIN_ROLES,
+    IMAGE_KINDS,
+    requireUser,
+    requireRole,
+    isAchAdmin,
+    encryptAccount,
+    encryptRouting,
+    decryptNumbers,
+    toACHInfo,
+    isImageForUser,
+} = require('../utils/ach');
 const { getHealthStats } = require('../utils/healthStats');
 
+async function audit(context, action, targetUser, achId) {
+    await AchAudit.create({
+        action,
+        actorMemberId: context.user.memberId ? String(context.user.memberId) : null,
+        actorName: context.user.memberFullName || null,
+        targetUser,
+        achId,
+    });
+}
+
+async function acceptImage(userId, kind, publicId) {
+    if (!isImageForUser(publicId, userId, kind)) {
+        throw new UserInputError(`That ${kind} image was not uploaded for this family`);
+    }
+    try {
+        return await verifyAchImage(publicId);
+    } catch (err) {
+        console.error('ACH image verify failed:', publicId, err.message);
+        throw new UserInputError(`The ${kind} image could not be found. Please upload it again.`);
+    }
+}
+
+async function buildACHUpdate(userId, existing, { accountNumber, routingNumber, check, signature }) {
+    const setFields = {};
+    const replacedImages = [];
+
+    if (accountNumber) setFields.accountNumber = encryptAccount(userId, accountNumber);
+    if (routingNumber) setFields.routingNumber = encryptRouting(userId, routingNumber);
+
+    const images = { check, signature };
+    for (const kind of IMAGE_KINDS) {
+        const publicId = images[kind];
+        if (!publicId || (existing && existing[kind] === publicId)) continue;
+        setFields[`${kind}Format`] = await acceptImage(userId, kind, publicId);
+        setFields[kind] = publicId;
+        if (existing && existing[kind]) replacedImages.push(existing[kind]);
+    }
+
+    return { setFields, replacedImages };
+}
+
 const resolvers = {
+    ACHInfo: {
+        checkUrl: (parent) => (parent._image ? achImageUrl(parent._image.check) : null),
+        signatureUrl: (parent) => (parent._image ? achImageUrl(parent._image.signature) : null),
+    },
+
     Query: {
         me: async (parent, args, context) => {
             if (context.user) {
@@ -197,30 +255,18 @@ const resolvers = {
         },
 
         lookupACH: async (parent, { userId }, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireRole(context, ACH_ADMIN_ROLES);
 
             const achRecord = await ACH.findOne({ user: userId });
             if (!achRecord) return null;
 
             const user = await User.findById(userId);
 
-            return {
-                _id: achRecord._id,
-                user,
-                accountNumber: decrypt(achRecord.accountNumber),
-                routingNumber: decrypt(achRecord.routingNumber),
-                authorized: achRecord.authorized,
-                check: achRecord.check,
-                signature: achRecord.signature,
-            };
+            return toACHInfo(achRecord, user, { canViewImages: true });
         },
 
         getAllACH: async (parent, args, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireRole(context, ACH_ADMIN_ROLES);
 
             const achRecords = await ACH.find({});
             const userIds = achRecords.map((a) => a.user).filter(Boolean);
@@ -228,15 +274,9 @@ const resolvers = {
             const userMap = {};
             users.forEach((u) => { userMap[u._id.toString()] = u; });
 
-            const rows = achRecords.map((a) => ({
-                _id: a._id,
-                user: a.user ? userMap[a.user.toString()] : null,
-                accountNumber: a.accountNumber ? decrypt(a.accountNumber) : null,
-                routingNumber: a.routingNumber ? decrypt(a.routingNumber) : null,
-                authorized: a.authorized,
-                check: a.check,
-                signature: a.signature,
-            }));
+            const rows = achRecords.map((a) =>
+                toACHInfo(a, a.user ? userMap[a.user.toString()] : null, { canViewImages: true })
+            );
 
             rows.sort((a, b) =>
                 (a.user?.fullName || '').localeCompare(b.user?.fullName || '')
@@ -280,15 +320,9 @@ const resolvers = {
                     ut: lastYearCommitment.ut,
                     schedule: lastYearCommitment.schedule,
                 } : null,
-                ach: achRecord ? {
-                    _id: achRecord._id,
-                    user: await User.findById(userId),
-                    accountNumber: achRecord.accountNumber ? decrypt(achRecord.accountNumber) : null,
-                    routingNumber: achRecord.routingNumber ? decrypt(achRecord.routingNumber) : null,
-                    authorized: achRecord.authorized,
-                    check: achRecord.check,
-                    signature: achRecord.signature,
-                } : null,
+                ach: achRecord
+                    ? toACHInfo(achRecord, await User.findById(userId), { canViewImages: true })
+                    : null,
                 bookedSlot: bookedSlot ? {
                     _id: bookedSlot._id,
                     date: bookedSlot.date.toISOString(),
@@ -378,9 +412,7 @@ const resolvers = {
         },
 
         getCheckInData: async (parent, { userId, year }, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireRole(context, CHECKIN_ROLES);
 
             const [user, commitment, lastYearCommitment, achRecord, openPledges, fmbPledge, takhmeen] = await Promise.all([
                 User.findById(userId),
@@ -406,15 +438,7 @@ const resolvers = {
                 } : null,
                 lastYearKr: lastYearCommitment?.kr ?? null,
                 lastYearUt: lastYearCommitment?.ut ?? null,
-                ach: achRecord ? {
-                    _id: achRecord._id,
-                    user,
-                    accountNumber: decrypt(achRecord.accountNumber),
-                    routingNumber: decrypt(achRecord.routingNumber),
-                    authorized: achRecord.authorized,
-                    check: achRecord.check,
-                    signature: achRecord.signature,
-                } : null,
+                ach: achRecord ? toACHInfo(achRecord, user, { canViewImages: isAchAdmin(context) }) : null,
                 openPledges: openPledges.filter(p => !p.pp),
                 fmbPledgeAmount: fmbPledge ? fmbPledge.amount : null,
                 fmbPledgeStatus: fmbPledge ? fmbPledge.status : null,
@@ -959,26 +983,32 @@ ${laagatHtml}
         },
 
         submitACH: async (parent, { accountNumber, routingNumber, schedule, authorized, check, signature }, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireUser(context);
 
             if (!authorized) {
                 throw new Error('ACH authorization is required');
             }
 
             const userId = context.user.userId;
+            const existing = await ACH.findOne({ user: userId });
+
+            if (!accountNumber && !(existing && existing.accountNumber)) {
+                throw new UserInputError('Account number is required');
+            }
+            if (!routingNumber && !(existing && existing.routingNumber)) {
+                throw new UserInputError('Routing number is required');
+            }
+
+            const { setFields, replacedImages } = await buildACHUpdate(userId, existing, {
+                accountNumber,
+                routingNumber,
+                check,
+                signature,
+            });
+            setFields.authorized = true;
+
             let achRecord;
             try {
-                const setFields = {
-                    accountNumber: encrypt(accountNumber),
-                    routingNumber: encrypt(routingNumber),
-                    authorized: !!authorized,
-                };
-                // Cloudinary public IDs for the check image and signature.
-                if (check !== undefined && check !== null) setFields.check = check;
-                if (signature !== undefined && signature !== null) setFields.signature = signature;
-
                 achRecord = await ACH.findOneAndUpdate(
                     { user: userId },
                     { $set: setFields },
@@ -994,7 +1024,34 @@ ${laagatHtml}
                 { schedule, ach: achRecord._id },
             );
 
+            await audit(context, 'submit', userId, achRecord._id);
+            await Promise.all(replacedImages.map(destroyImage));
+
             return true;
+        },
+
+        achUploadTicket: async (parent, { kind, userId }, context) => {
+            requireUser(context);
+            if (!IMAGE_KINDS.includes(kind)) {
+                throw new UserInputError('Unknown image kind');
+            }
+
+            const targetUserId = userId || context.user.userId;
+            if (String(targetUserId) !== String(context.user.userId)) {
+                requireRole(context, CHECKIN_ROLES);
+            }
+
+            return signAchUpload(targetUserId, kind);
+        },
+
+        revealACH: async (parent, { achId }, context) => {
+            requireRole(context, ACH_ADMIN_ROLES);
+
+            const achRecord = await ACH.findById(achId);
+            if (!achRecord) return null;
+
+            await audit(context, 'reveal', achRecord.user, achRecord._id);
+            return decryptNumbers(achRecord);
         },
 
         deferACH: async (parent, args, context) => {
@@ -1233,32 +1290,35 @@ ${laagatHtml}
         },
 
         upsertACHForUser: async (parent, { userId, accountNumber, routingNumber, check, signature }, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireRole(context, CHECKIN_ROLES);
 
-            const setFields = {};
-            if (accountNumber !== undefined && accountNumber !== null) setFields.accountNumber = encrypt(accountNumber);
-            if (routingNumber !== undefined && routingNumber !== null) setFields.routingNumber = encrypt(routingNumber);
-            // Cloudinary public IDs for the check image and signature.
-            if (check !== undefined && check !== null) setFields.check = check;
-            if (signature !== undefined && signature !== null) setFields.signature = signature;
+            const existing = await ACH.findOne({ user: userId });
+            const { setFields, replacedImages } = await buildACHUpdate(userId, existing, {
+                accountNumber,
+                routingNumber,
+                check,
+                signature,
+            });
+            if (Object.keys(setFields).length === 0) return true;
 
-            await ACH.findOneAndUpdate(
+            const achRecord = await ACH.findOneAndUpdate(
                 { user: userId },
                 { $set: setFields },
-                { upsert: true }
+                { new: true, upsert: true }
             );
+
+            await audit(context, 'checkin-update', userId, achRecord._id);
+            await Promise.all(replacedImages.map(destroyImage));
             return true;
         },
 
         deleteACH: async (parent, { achId }, context) => {
-            if (!context.user) {
-                throw new AuthenticationError('You must be logged in');
-            }
+            requireRole(context, ACH_ADMIN_ROLES);
 
             const achRecord = await ACH.findById(achId);
             if (!achRecord) return true;
+
+            await audit(context, 'delete', achRecord.user, achRecord._id);
 
             // Remove the check + signature images from Cloudinary first.
             await Promise.all([

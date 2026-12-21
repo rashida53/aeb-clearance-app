@@ -295,15 +295,21 @@ function CommitmentStep({ title, causeName, description, amount, onAmountChange,
 // ── ACH Step ──
 
 function ACHStep({ onSubmit, onBack, onDefer, submitting, existingACH, existingSchedule }) {
-    const [accountNumber, setAccountNumber] = useState(existingACH?.accountNumber || '');
-    const [routingNumber, setRoutingNumber] = useState(existingACH?.routingNumber || '');
+    const [accountNumber, setAccountNumber] = useState('');
+    const [routingNumber, setRoutingNumber] = useState('');
     const [schedule, setSchedule] = useState(existingSchedule || '');
     const [authorized, setAuthorized] = useState(!!existingACH?.authorized);
-    const [check, setCheck] = useState(existingACH?.check || null);
-    const [signature, setSignature] = useState(existingACH?.signature || null);
+    const [check, setCheck] = useState(null);
+    const [signature, setSignature] = useState(null);
     const [showIncomplete, setShowIncomplete] = useState(false);
 
-    const isValid = accountNumber.length >= 8 && routingNumber.length >= 9 && schedule && authorized && !!signature && !!check;
+    const accountOnFile = existingACH?.accountLast4;
+    const routingOnFile = existingACH?.routingLast4;
+    const isAccountValid = accountNumber ? accountNumber.length >= 8 && accountNumber.length <= 17 : !!accountOnFile;
+    const isRoutingValid = routingNumber ? routingNumber.length === 9 : !!routingOnFile;
+    const hasCheck = !!check || !!existingACH?.hasCheck;
+    const hasSignature = !!signature || !!existingACH?.hasSignature;
+    const isValid = isAccountValid && isRoutingValid && schedule && authorized && hasSignature && hasCheck;
 
     const handleSubmit = () => {
         if (!isValid) {
@@ -311,7 +317,14 @@ function ACHStep({ onSubmit, onBack, onDefer, submitting, existingACH, existingS
             setShowIncomplete(true);
             return;
         }
-        onSubmit({ accountNumber, routingNumber, schedule, authorized, check, signature });
+        onSubmit({
+            accountNumber: accountNumber || null,
+            routingNumber: routingNumber || null,
+            schedule,
+            authorized,
+            check,
+            signature,
+        });
     };
 
     const scheduleOptions = [
@@ -330,16 +343,21 @@ function ACHStep({ onSubmit, onBack, onDefer, submitting, existingACH, existingS
                 label="Bank Account Number (8-17 digits)"
                 value={accountNumber}
                 onChange={setAccountNumber}
-                placeholder="Enter account number"
+                placeholder={accountOnFile ? `On file, ending ${accountOnFile}. Leave blank to keep.` : 'Enter account number'}
             />
             <MaskedInput
                 label="Routing Number (9 digits)"
                 value={routingNumber}
                 onChange={setRoutingNumber}
-                placeholder="Enter routing number"
+                placeholder={routingOnFile ? `On file, ending ${routingOnFile}. Leave blank to keep.` : 'Enter routing number'}
             />
 
-            <CheckCapture value={check} onChange={setCheck} />
+            <CheckCapture
+                value={check}
+                onChange={setCheck}
+                existingUrl={existingACH?.checkUrl}
+                hasExisting={!!existingACH?.hasCheck}
+            />
 
             <div className="wjFormGroup">
                 <label>Preferred Schedule</label>
@@ -372,7 +390,12 @@ function ACHStep({ onSubmit, onBack, onDefer, submitting, existingACH, existingS
                 </span>
             </label>
 
-            <SignaturePad value={signature} onChange={setSignature} />
+            <SignaturePad
+                value={signature}
+                onChange={setSignature}
+                existingUrl={existingACH?.signatureUrl}
+                hasExisting={!!existingACH?.hasSignature}
+            />
 
             <div className="wjStepActions">
                 {onBack && (

@@ -1,21 +1,36 @@
-import React, { useRef, useState } from 'react';
-import { Image } from 'cloudinary-react';
-import { uploadToCloudinary, CLOUD_NAME } from '../../../utils/cloudinary';
+import React, { useEffect, useRef, useState } from 'react';
+import useAchUpload from '../../../utils/useAchUpload';
 
-export default function CheckCapture({ value, onChange }) {
+export default function CheckCapture({ value, onChange, userId, existingUrl, hasExisting }) {
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState('');
+    const [preview, setPreview] = useState(null);
+    const [isExistingUrlBroken, setIsExistingUrlBroken] = useState(false);
     const fileRef = useRef(null);
+    const upload = useAchUpload(userId);
+
+    useEffect(() => {
+        if (!value) setPreview(null);
+    }, [value]);
+
+    useEffect(() => {
+        setIsExistingUrlBroken(false);
+    }, [existingUrl]);
+
+    useEffect(() => () => {
+        if (preview) URL.revokeObjectURL(preview);
+    }, [preview]);
 
     const handleUpload = async (file) => {
         if (!file) return;
         setError('');
         setUploading(true);
         try {
-            const publicId = await uploadToCloudinary(file);
+            const publicId = await upload('check', file);
+            setPreview(URL.createObjectURL(file));
             onChange(publicId);
         } catch (err) {
-            console.error('Check upload failed:', err, err?.response?.data);
+            console.error('Check upload failed:', err?.message);
             const detail = err?.response?.data?.error?.message || err?.message || 'unknown error';
             setError(`Upload failed: ${detail}`);
         } finally {
@@ -23,14 +38,24 @@ export default function CheckCapture({ value, onChange }) {
         }
     };
 
+    const imageSrc = preview || (!isExistingUrlBroken && existingUrl) || null;
+    const isOnFile = !!value || !!hasExisting;
+
     return (
         <div className="wjFormGroup">
             <label>Voided Check</label>
 
-            {value ? (
+            {imageSrc ? (
                 <div className="checkPreview">
-                    <Image cloudName={CLOUD_NAME} publicId={value} width="240" crop="fill" alt="Check" />
+                    <img
+                        src={imageSrc}
+                        width="240"
+                        alt="Check"
+                        onError={() => !preview && setIsExistingUrlBroken(true)}
+                    />
                 </div>
+            ) : isOnFile ? (
+                <p className="checkHint">A check is on file.</p>
             ) : (
                 <p className="checkHint">Upload a photo of your check.</p>
             )}
@@ -49,7 +74,7 @@ export default function CheckCapture({ value, onChange }) {
                     onClick={() => fileRef.current && fileRef.current.click()}
                     disabled={uploading}
                 >
-                    {uploading ? 'Uploading…' : value ? 'Replace' : 'Upload'}
+                    {uploading ? 'Uploading…' : isOnFile ? 'Replace' : 'Upload'}
                 </button>
             </div>
 

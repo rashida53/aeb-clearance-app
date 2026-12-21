@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useLazyQuery } from '@apollo/client';
-import { Image } from 'cloudinary-react';
 import Nav from '../../components/Nav';
 import { GET_SLOTS, GET_HOF_SLOT_STATUSES, GET_HUQOOQ_EXPORT, GET_MAALIYA_VOLUNTEERS, GET_ALL_ACH } from './gql/queries';
-import { CREATE_SLOTS, DELETE_SLOT, CANCEL_SIGNUP, REASSIGN_SLOT_GROUP, DELETE_ACH } from './gql/mutations';
+import { CREATE_SLOTS, DELETE_SLOT, CANCEL_SIGNUP, REASSIGN_SLOT_GROUP, DELETE_ACH, REVEAL_ACH } from './gql/mutations';
 import { GET_ALL_ACTIVE_USERS } from '../review/gql/queries';
 import { GET_VOLUNTEER_SLOT_GROUPS } from '../volunteer/gql/queries';
-import { CLOUD_NAME } from '../../utils/cloudinary';
 
 const formatDate = (dateStr) => {
     const date = new Date(dateStr);
@@ -554,12 +552,52 @@ function VolunteerManagement() {
 function ACHTable() {
     const { data, loading, refetch } = useQuery(GET_ALL_ACH);
     const [deleteACH] = useMutation(DELETE_ACH);
-    const [viewer, setViewer] = useState(null); // { title, publicId }
+    const [revealACH] = useMutation(REVEAL_ACH);
+    const [revealed, setRevealed] = useState({});
+    const [revealingId, setRevealingId] = useState('');
+    const [viewer, setViewer] = useState(null); // { title, url }
     const [confirmId, setConfirmId] = useState(''); // achId pending deletion
     const [deletingId, setDeletingId] = useState('');
     const [error, setError] = useState('');
 
     const rows = data?.getAllACH || [];
+
+    const handleReveal = async (achId) => {
+        setError('');
+        setRevealingId(achId);
+        try {
+            const { data: result } = await revealACH({ variables: { achId } });
+            setRevealed((prev) => ({ ...prev, [achId]: result.revealACH }));
+        } catch (err) {
+            setError(err.message);
+        }
+        setRevealingId('');
+    };
+
+    const handleHide = (achId) => {
+        setRevealed((prev) => {
+            const next = { ...prev };
+            delete next[achId];
+            return next;
+        });
+    };
+
+    const openImage = async (achId, field, title) => {
+        setError('');
+        try {
+            const { data: fresh } = await refetch();
+            const row = (fresh?.getAllACH || []).find((r) => r._id === achId);
+            if (!row || !row[field]) {
+                setError('That image is no longer available.');
+                return;
+            }
+            setViewer({ title, url: row[field] });
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const masked = (last4) => (last4 ? `••••${last4}` : '—');
 
     const handleDelete = async (achId) => {
         setError('');
@@ -593,6 +631,7 @@ function ACHTable() {
                                 <th>Name</th>
                                 <th>Account Number</th>
                                 <th>Routing Number</th>
+                                <th></th>
                                 <th>Check</th>
                                 <th>Sign</th>
                                 <th></th>
@@ -602,23 +641,40 @@ function ACHTable() {
                             {rows.map((r) => (
                                 <tr key={r._id}>
                                     <td>{r.user?.fullName || '—'}</td>
-                                    <td>{r.accountNumber || '—'}</td>
-                                    <td>{r.routingNumber || '—'}</td>
+                                    <td>{revealed[r._id]?.accountNumber || masked(r.accountLast4)}</td>
+                                    <td>{revealed[r._id]?.routingNumber || masked(r.routingLast4)}</td>
                                     <td>
-                                        {r.check ? (
+                                        {r.accountLast4 || r.routingLast4 ? (
+                                            revealed[r._id] ? (
+                                                <button className="adminLinkBtn" onClick={() => handleHide(r._id)}>
+                                                    Hide
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    className="adminLinkBtn"
+                                                    onClick={() => handleReveal(r._id)}
+                                                    disabled={revealingId === r._id}
+                                                >
+                                                    {revealingId === r._id ? 'Revealing…' : 'Reveal'}
+                                                </button>
+                                            )
+                                        ) : null}
+                                    </td>
+                                    <td>
+                                        {r.hasCheck ? (
                                             <button
                                                 className="adminLinkBtn"
-                                                onClick={() => setViewer({ title: 'Voided Check', publicId: r.check })}
+                                                onClick={() => openImage(r._id, 'checkUrl', 'Voided Check')}
                                             >
                                                 View Check
                                             </button>
                                         ) : '—'}
                                     </td>
                                     <td>
-                                        {r.signature ? (
+                                        {r.hasSignature ? (
                                             <button
                                                 className="adminLinkBtn"
-                                                onClick={() => setViewer({ title: 'Signature', publicId: r.signature })}
+                                                onClick={() => openImage(r._id, 'signatureUrl', 'Signature')}
                                             >
                                                 View Sign
                                             </button>
@@ -664,13 +720,7 @@ function ACHTable() {
                     <div className="achViewerModal" onClick={(e) => e.stopPropagation()}>
                         <h3 className="achViewerTitle">{viewer.title}</h3>
                         <div className="achViewerImgWrap">
-                            <Image
-                                cloudName={CLOUD_NAME}
-                                publicId={viewer.publicId}
-                                width="700"
-                                crop="fit"
-                                alt={viewer.title}
-                            />
+                            <img src={viewer.url} alt={viewer.title} style={{ maxWidth: '100%' }} />
                         </div>
                         <button className="wjBtnSecondary" onClick={() => setViewer(null)}>
                             Close

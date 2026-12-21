@@ -11,8 +11,21 @@ export const SUBMIT_COMMITMENTS = gql`
 `;
 
 export const SUBMIT_ACH = gql`
-    mutation submitACH($accountNumber: String!, $routingNumber: String!, $schedule: String!, $authorized: Boolean, $check: String, $signature: String) {
+    mutation submitACH($accountNumber: String, $routingNumber: String, $schedule: String!, $authorized: Boolean, $check: String, $signature: String) {
         submitACH(accountNumber: $accountNumber, routingNumber: $routingNumber, schedule: $schedule, authorized: $authorized, check: $check, signature: $signature)
+    }
+`;
+
+export const ACH_UPLOAD_TICKET = gql`
+    mutation achUploadTicket($kind: String!, $userId: ID) {
+        achUploadTicket(kind: $kind, userId: $userId) {
+            cloudName
+            apiKey
+            publicId
+            timestamp
+            type
+            signature
+        }
     }
 `;
 

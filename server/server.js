@@ -14,8 +14,8 @@ const server = new ApolloServer({
     typeDefs,
     resolvers,
     context: authMiddleware,
-    introspection: true,
-    playground: true,
+    introspection: process.env.NODE_ENV !== 'production',
+    playground: process.env.NODE_ENV !== 'production',
 });
 
 if (process.env.NODE_ENV === 'production') {

@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "watch": "nodemon server.js"
+    "watch": "nodemon server.js",
+    "test": "node --test tests/",
+    "secure-ach": "node scripts/secureAch.js"
   },
   "dependencies": {
     "@huggingface/inference": "^4.13.26",
