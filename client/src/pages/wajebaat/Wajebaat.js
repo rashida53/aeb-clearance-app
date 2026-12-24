@@ -546,7 +546,7 @@ function SlotScheduler({ onBook, onBack, onRestart, hostingMiqaats }) {
                 <p className="wjNoData">No available slots at this time.</p>
                 {onRestart && (
                     <div className="wjUpdateNiyyatWrap">
-                        <button className="wjBtnUpdateNiyyat" onClick={onRestart}>
+                        <button className="wjBtnPrimary" onClick={onRestart}>
                             Update Niyyat
                         </button>
                     </div>
