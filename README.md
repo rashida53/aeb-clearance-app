@@ -120,6 +120,10 @@ Sent to all addresses in `LETTER_RECIPIENTS` via Gmail SMTP. Contains:
 | Auto-approved, status `OPTIONAL_DISCUSS` | "Masjid khidmat is on track. There is potential to increase Takhmeen or speed up timeline to Adaa" |
 | Status `DISCUSS` | Always has a recent approval — first row applies |
 
+### Email Notification (on Reimbursement Request)
+
+Sent via Gmail SMTP to the filer, the umoor lead and the officers (both listed in `server/utils/reimbursementEmail.js`). The subject is "Reimbursement Requested for Umoor <name>". A failed email does not block the request.
+
 ## GraphQL API
 
 ### Queries

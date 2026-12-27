@@ -1,5 +1,5 @@
 const { UserInputError } = require('apollo-server-express');
-const { Reimbursement, Payee } = require('../models');
+const { Reimbursement, Payee, Member } = require('../models');
 const { requireUser, requireRole } = require('../utils/ach');
 const { encrypt, decrypt } = require('../utils/encryption');
 const { destroyImage, signReceiptUpload, verifyAchImage, achImageUrl } = require('../utils/cloudinary');
@@ -17,6 +17,16 @@ const {
     isReceiptForMember,
     zelleContext,
 } = require('../utils/reimbursement');
+const { sendReimbursementEmail } = require('../utils/reimbursementEmail');
+
+async function notifyReimbursement(request, memberId) {
+    try {
+        const member = await Member.findById(memberId);
+        await sendReimbursementEmail(request, member && member.email);
+    } catch (err) {
+        console.error('Reimbursement email failed for request', String(request._id), err.message);
+    }
+}
 
 function readZelle(payee) {
     try {
@@ -118,7 +128,7 @@ module.exports = {
                 { upsert: true },
             );
 
-            return Reimbursement.create({
+            const request = await Reimbursement.create({
                 member: memberId,
                 memberName: memberFullName,
                 ...category,
@@ -128,6 +138,9 @@ module.exports = {
                 receipt: args.receipt,
                 receiptFormat,
             });
+
+            notifyReimbursement(request, memberId);
+            return request;
         },
 
         markReimbursementPaid: async (parent, { id }, context) => {

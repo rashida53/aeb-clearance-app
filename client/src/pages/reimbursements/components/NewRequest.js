@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
-import { FaReceipt, FaCheckCircle } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
+import { FaReceipt } from 'react-icons/fa';
 import { uploadAchImage as uploadImage } from '../../../utils/cloudinary';
 import { GET_CATEGORIES, GET_MY_PAYEE, GET_MY_REIMBURSEMENTS, GET_OPEN_REIMBURSEMENTS } from '../gql/queries';
 import { REIMBURSEMENT_UPLOAD_TICKET, SUBMIT_REIMBURSEMENT } from '../gql/mutations';
@@ -46,9 +47,9 @@ export default function NewRequest() {
     const [file, setFile] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [submitted, setSubmitted] = useState(false);
     const fileRef = useRef(null);
     const uploadedRef = useRef(null);
+    const navigate = useNavigate();
 
     const { data: categoryData, loading, error: categoryError } = useQuery(GET_CATEGORIES);
     const { data: payeeData } = useQuery(GET_MY_PAYEE, { fetchPolicy: 'network-only' });
@@ -72,7 +73,6 @@ export default function NewRequest() {
     const chooseUmoor = (name) => {
         setUmoor(name);
         setSubcategory(null);
-        setSubmitted(false);
         setError('');
     };
 
@@ -119,12 +119,7 @@ export default function NewRequest() {
                     zelleName: zelle.zelleName,
                 },
             });
-            uploadedRef.current = null;
-            setDetails(EMPTY_DETAILS);
-            setFile(null);
-            setUmoor(null);
-            setSubcategory(null);
-            setSubmitted(true);
+            navigate('/pledges', { state: { reimbursementFiled: true } });
         } catch (err) {
             setError(err?.response?.data?.error?.message || err.message);
         } finally {
@@ -136,11 +131,6 @@ export default function NewRequest() {
         <section className="rbSection">
             <h3 className="rbSectionTitle">New Request</h3>
 
-            {submitted && (
-                <p className="rbSuccess" role="status">
-                    <FaCheckCircle aria-hidden="true" /> Your request has been submitted.
-                </p>
-            )}
             {loading && <p>Loading…</p>}
             {categoryError && <p className="rbError">{categoryError.message}</p>}
 

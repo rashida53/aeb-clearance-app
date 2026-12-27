@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import PrivateRoute from './utils/PrivateRoute';
+import ReimbursementFiledPopup from './components/ReimbursementFiledPopup';
 import {
   ApolloClient,
   ApolloProvider,
@@ -151,6 +152,7 @@ function App() {
           />
         </Routes>
         </Suspense>
+        <ReimbursementFiledPopup />
       </Router>
     </ApolloProvider>
   );
