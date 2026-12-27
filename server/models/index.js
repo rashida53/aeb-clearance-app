@@ -12,5 +12,7 @@ const Pledge = require('./Pledge');
 const Takhmeen = require('./Takhmeen');
 const MenuItem = require('./MenuItem');
 const AchAudit = require('./AchAudit');
+const Reimbursement = require('./Reimbursement');
+const Payee = require('./Payee');
 
-module.exports = { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen, MenuItem, AchAudit };
+module.exports = { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen, MenuItem, AchAudit, Reimbursement, Payee };

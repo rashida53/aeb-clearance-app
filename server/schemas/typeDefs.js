@@ -196,7 +196,45 @@ type MasjidDashboardRow {
     pending: Boolean
 }
 
+type UmoorCategory {
+    umoor: String!
+    subcategories: [String!]!
+}
+
+type Payee {
+    zelle: String
+    zelleName: String
+}
+
+type Reimbursement {
+    _id: ID!
+    umoor: String!
+    subcategory: String!
+    amount: Float!
+    purchaseDate: String
+    description: String!
+    createdAt: String!
+}
+
+type OpenReimbursement {
+    _id: ID!
+    memberName: String!
+    umoor: String!
+    subcategory: String!
+    amount: Float!
+    purchaseDate: String
+    description: String!
+    createdAt: String!
+    receiptUrl: String
+    zelle: String
+    zelleName: String
+}
+
 type Query {
+    reimbursementCategories: [UmoorCategory!]!
+    myPayee: Payee
+    myReimbursements: [Reimbursement!]!
+    openReimbursements: [OpenReimbursement!]!
     me: LoggedInUser
     getMyOpenBalances(hofIts: String!): [QBOpen]
     getMyQbOpens(userId: ID!): [QBOpen]
@@ -247,6 +285,10 @@ type HuqooqExportRow {
 }
 
 type Mutation {
+    reimbursementUploadTicket: ACHUploadTicket!
+    submitReimbursement(umoor: String!, subcategory: String!, amount: Float!, purchaseDate: String!, description: String!, receipt: String!, zelle: String!, zelleName: String!): Reimbursement!
+    markReimbursementPaid(id: ID!): Boolean!
+    deleteReimbursement(id: ID!): Boolean!
     login(email: String!, password: String!): Auth
     addMember(email: String!, password: String!, fullName: String!, its: String!, hofIts: String!): Auth
     resetPassword(password: String!, its: String!, hofIts: String!): Member

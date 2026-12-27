@@ -17,7 +17,6 @@ const PrivateRoute = ({ children, requiredRole, redirectPath = '/pledges' }) => 
 
     if (requiredRole) {
         const roleChecks = {
-            CLEARANCE_ADMIN: Auth.isClearanceAdmin(),
             LETTER_ADMIN: Auth.isLetterAdmin(),
             MAALIYA_VOLUNTEER: Auth.isMaaliyaVolunteer(),
             CHAT_ADMIN: Auth.isChatAdmin(),

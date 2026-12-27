@@ -18,11 +18,6 @@ class AuthService {
         return token && !this.isTokenExpired(token);
     }
 
-    isClearanceAdmin() {
-        const token = this.getToken();
-        return token && decode(token).data.roles.includes('CLEARANCE_ADMIN');
-    }
-
     isLetterAdmin() {
         const token = this.getToken();
         return token && decode(token).data.roles.includes('LETTER_ADMIN');

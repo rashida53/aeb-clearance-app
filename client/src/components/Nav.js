@@ -63,6 +63,9 @@ export default function Nav() {
                         <li>
                             <Link to="/health" onClick={closeMenu}>Health</Link>
                         </li>
+                        <li>
+                            <Link to="/reimbursements" onClick={closeMenu}>Reimbursements</Link>
+                        </li>
                         {isLetterAdmin && (
                             <li>
                                 <Link to="/admin" onClick={closeMenu}>Admin</Link>
@@ -101,6 +104,7 @@ export default function Nav() {
                         )}
                         <Link to="/wajebaat" onClick={closeMenu}>Wajebaat</Link>
                         <Link to="/health" onClick={closeMenu}>Health</Link>
+                        <Link to="/reimbursements" onClick={closeMenu}>Reimbursements</Link>
                         {isLetterAdmin && (
                             <Link to="/admin" onClick={closeMenu}>Admin</Link>
                         )}

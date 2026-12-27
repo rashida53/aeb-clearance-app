@@ -1,0 +1,157 @@
+const { UserInputError } = require('apollo-server-express');
+const { Reimbursement, Payee } = require('../models');
+const { requireUser, requireRole } = require('../utils/ach');
+const { encrypt, decrypt } = require('../utils/encryption');
+const { destroyImage, signReceiptUpload, verifyAchImage, achImageUrl } = require('../utils/cloudinary');
+const {
+    REIMBURSEMENT_ADMIN_ROLES,
+    CATEGORIES,
+    RECEIPT_FORMATS,
+    MAX_DESCRIPTION_LENGTH,
+    MAX_NAME_LENGTH,
+    cleanCategory,
+    cleanAmount,
+    cleanDate,
+    cleanText,
+    cleanZelle,
+    isReceiptForMember,
+    zelleContext,
+} = require('../utils/reimbursement');
+
+function readZelle(payee) {
+    try {
+        return decrypt(payee.zelle, zelleContext(payee.member));
+    } catch (err) {
+        console.error('Zelle decrypt failed for payee', String(payee._id), err.message);
+        return null;
+    }
+}
+
+async function readReceiptFormat(publicId) {
+    let format;
+    try {
+        format = await verifyAchImage(publicId);
+    } catch (err) {
+        console.error('Receipt verify failed:', publicId, err.message);
+        throw new UserInputError('The receipt could not be found. Please upload it again.');
+    }
+    if (!RECEIPT_FORMATS.includes(format)) {
+        await destroyImage(publicId);
+        throw new UserInputError('The receipt must be a photo or image');
+    }
+    return format;
+}
+
+module.exports = {
+    Reimbursement: {
+        createdAt: (parent) => parent.createdAt.toISOString(),
+    },
+
+    Query: {
+        reimbursementCategories: (parent, args, context) => {
+            requireUser(context);
+            return CATEGORIES;
+        },
+
+        myPayee: async (parent, args, context) => {
+            const { memberId } = requireUser(context);
+            const payee = await Payee.findOne({ member: memberId });
+            if (!payee) return null;
+            return { zelle: readZelle(payee), zelleName: payee.zelleName };
+        },
+
+        myReimbursements: async (parent, args, context) => {
+            const { memberId } = requireUser(context);
+            return Reimbursement.find({ member: memberId }).sort({ createdAt: -1 });
+        },
+
+        openReimbursements: async (parent, args, context) => {
+            requireRole(context, REIMBURSEMENT_ADMIN_ROLES);
+
+            const requests = await Reimbursement.find({ status: 'open' }).sort({ createdAt: 1 });
+            const payees = await Payee.find({ member: { $in: requests.map((r) => r.member) } });
+            const payeeByMember = new Map(payees.map((p) => [String(p.member), p]));
+
+            return requests.map((r) => {
+                const payee = payeeByMember.get(String(r.member));
+                return {
+                    _id: r._id,
+                    memberName: r.memberName,
+                    umoor: r.umoor,
+                    subcategory: r.subcategory,
+                    amount: r.amount,
+                    purchaseDate: r.purchaseDate,
+                    description: r.description,
+                    createdAt: r.createdAt.toISOString(),
+                    receiptUrl: achImageUrl({ id: r.receipt, format: r.receiptFormat }),
+                    zelle: payee ? readZelle(payee) : null,
+                    zelleName: payee ? payee.zelleName : null,
+                };
+            });
+        },
+    },
+
+    Mutation: {
+        reimbursementUploadTicket: (parent, args, context) => {
+            const { memberId } = requireUser(context);
+            return signReceiptUpload(memberId);
+        },
+
+        submitReimbursement: async (parent, args, context) => {
+            const { memberId, memberFullName } = requireUser(context);
+
+            const category = cleanCategory(args.umoor, args.subcategory);
+            const amount = cleanAmount(args.amount);
+            const purchaseDate = cleanDate(args.purchaseDate);
+            const description = cleanText(args.description, 'Description', MAX_DESCRIPTION_LENGTH);
+            const zelleName = cleanText(args.zelleName, 'Name on the Zelle account', MAX_NAME_LENGTH);
+            const zelle = encrypt(cleanZelle(args.zelle), zelleContext(memberId));
+
+            if (!isReceiptForMember(args.receipt, memberId)) {
+                throw new UserInputError('That receipt was not uploaded by you');
+            }
+            const receiptFormat = await readReceiptFormat(args.receipt);
+
+            await Payee.findOneAndUpdate(
+                { member: memberId },
+                { $set: { zelle, zelleName } },
+                { upsert: true },
+            );
+
+            return Reimbursement.create({
+                member: memberId,
+                memberName: memberFullName,
+                ...category,
+                amount,
+                purchaseDate,
+                description,
+                receipt: args.receipt,
+                receiptFormat,
+            });
+        },
+
+        markReimbursementPaid: async (parent, { id }, context) => {
+            const { memberFullName } = requireRole(context, REIMBURSEMENT_ADMIN_ROLES);
+
+            const updated = await Reimbursement.findOneAndUpdate(
+                { _id: id, status: 'open' },
+                { $set: { status: 'paid', paidAt: new Date(), paidBy: memberFullName } },
+            );
+            if (!updated) {
+                throw new UserInputError('This request was already paid or deleted');
+            }
+            return true;
+        },
+
+        deleteReimbursement: async (parent, { id }, context) => {
+            requireRole(context, REIMBURSEMENT_ADMIN_ROLES);
+
+            const removed = await Reimbursement.findOneAndDelete({ _id: id, status: 'open' });
+            if (!removed) {
+                throw new UserInputError('This request was already paid or deleted');
+            }
+            await destroyImage(removed.receipt);
+            return true;
+        },
+    },
+};
