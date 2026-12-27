@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FaReceipt } from 'react-icons/fa';
 import { uploadAchImage as uploadImage } from '../../../utils/cloudinary';
 import { GET_CATEGORIES, GET_MY_PAYEE, GET_MY_REIMBURSEMENTS, GET_OPEN_REIMBURSEMENTS } from '../gql/queries';
@@ -40,8 +40,7 @@ const EMPTY_DETAILS = { amount: '', purchaseDate: '', description: '' };
 const today = () => new Date().toLocaleDateString('en-CA');
 
 export default function NewRequest() {
-    const [umoor, setUmoor] = useState(null);
-    const [subcategory, setSubcategory] = useState(null);
+    const [picked, setSubcategory] = useState(null);
     const [details, setDetails] = useState(EMPTY_DETAILS);
     const [zelle, setZelle] = useState({ zelle: '', zelleName: '' });
     const [file, setFile] = useState(null);
@@ -50,6 +49,9 @@ export default function NewRequest() {
     const fileRef = useRef(null);
     const uploadedRef = useRef(null);
     const navigate = useNavigate();
+    const location = useLocation();
+    const umoor = location.state?.umoor || null;
+    const subcategory = picked?.umoor === umoor ? picked?.name : null;
 
     const { data: categoryData, loading, error: categoryError } = useQuery(GET_CATEGORIES);
     const { data: payeeData } = useQuery(GET_MY_PAYEE, { fetchPolicy: 'network-only' });
@@ -67,13 +69,20 @@ export default function NewRequest() {
         }));
     }, [payeeData]);
 
+    useEffect(() => {
+        setError('');
+    }, [umoor]);
+
     const categories = categoryData?.reimbursementCategories || [];
     const selected = categories.find((c) => c.umoor === umoor);
 
     const chooseUmoor = (name) => {
-        setUmoor(name);
+        if (name) {
+            navigate(location.pathname, { state: { umoor: name } });
+        } else {
+            navigate(-1);
+        }
         setSubcategory(null);
-        setError('');
     };
 
     const chooseFile = (chosen) => {
@@ -119,7 +128,7 @@ export default function NewRequest() {
                     zelleName: zelle.zelleName,
                 },
             });
-            navigate('/pledges', { state: { reimbursementFiled: true } });
+            navigate('/pledges', { replace: true, state: { reimbursementFiled: true } });
         } catch (err) {
             setError(err?.response?.data?.error?.message || err.message);
         } finally {
@@ -129,7 +138,7 @@ export default function NewRequest() {
 
     return (
         <section className="rbSection">
-            <h3 className="rbSectionTitle">New Request</h3>
+            <h3 className="rbSectionTitle">Select Umoor</h3>
 
             {loading && <p>Loading…</p>}
             {categoryError && <p className="rbError">{categoryError.message}</p>}
@@ -185,7 +194,7 @@ export default function NewRequest() {
                             type="button"
                             className="rbTile rbSubTile"
                             style={{ animationDelay: `${index * 60}ms` }}
-                            onClick={() => setSubcategory(name)}
+                            onClick={() => setSubcategory({ umoor, name })}
                         >
                             {name}
                         </button>

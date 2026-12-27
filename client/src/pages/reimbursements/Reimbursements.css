@@ -141,6 +141,19 @@
   text-transform: none;
 }
 
+.rbField input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--color-white);
+  color: var(--color-navy);
+  opacity: 1;
+}
+
+.rbField input[type='date']::-webkit-date-and-time-value {
+  min-height: 1.4em;
+  text-align: left;
+}
+
 .rbField input:focus {
   outline: none;
   border-color: var(--color-gold);
