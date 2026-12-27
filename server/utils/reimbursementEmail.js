@@ -2,8 +2,6 @@ const { SendHtmlEmail } = require('./email');
 
 const REIMBURSEMENTS_URL = 'https://clearance.austinjamaat.org/reimbursements';
 
-const TEST_RECIPIENT = 'hskarachiwala@gmail.com';
-
 const OFFICER_EMAILS = [
     'mmalbari@gmail.com',
     'huzefa.sanjeliwala@gmail.com',
@@ -89,7 +87,7 @@ async function sendReimbursementEmail(request, filerEmail) {
     if (!EMAIL_SENDER || !EMAIL_APP_PASSWORD) return;
 
     const { subject, html } = reimbursementEmail(request);
-    const recipients = TEST_RECIPIENT ? [TEST_RECIPIENT] : reimbursementRecipients(filerEmail, request.umoor);
+    const recipients = reimbursementRecipients(filerEmail, request.umoor);
     await SendHtmlEmail(EMAIL_SENDER, EMAIL_APP_PASSWORD, recipients, subject, html);
 }
 

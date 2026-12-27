@@ -28,6 +28,7 @@ function CopyValue({ label, value, copyValue }) {
 
 export default function OpenRequests() {
     const [actionError, setActionError] = useState('');
+    const [pending, setPending] = useState(null);
     const { data, loading, error, refetch } = useQuery(GET_OPEN_REIMBURSEMENTS, {
         fetchPolicy: 'cache-and-network',
         pollInterval: 5 * 60 * 1000,
@@ -36,11 +37,12 @@ export default function OpenRequests() {
     const [remove, { loading: deleting }] = useMutation(DELETE_REIMBURSEMENT);
     const requests = data?.openReimbursements || [];
 
-    const run = async (mutate, request, question) => {
-        if (!window.confirm(question)) return;
+    const confirmPending = async () => {
+        const { mutate, id } = pending;
+        setPending(null);
         setActionError('');
         try {
-            await mutate({ variables: { id: request._id } });
+            await mutate({ variables: { id } });
         } catch (err) {
             setActionError(err.message);
         }
@@ -80,7 +82,14 @@ export default function OpenRequests() {
                                     type="button"
                                     className="rbDeleteBtn"
                                     disabled={paying || deleting}
-                                    onClick={() => run(remove, r, `Permanently delete ${summary}? This removes the receipt too.`)}
+                                    onClick={() => setPending({
+                                        mutate: remove,
+                                        id: r._id,
+                                        title: 'Delete Request',
+                                        question: `Permanently delete ${summary}? This removes the receipt too.`,
+                                        confirmLabel: 'Delete',
+                                        confirmClass: 'achConfirmDeleteBtn',
+                                    })}
                                 >
                                     Delete
                                 </button>
@@ -88,7 +97,14 @@ export default function OpenRequests() {
                                     type="button"
                                     className="rbPaidBtn"
                                     disabled={paying || deleting}
-                                    onClick={() => run(markPaid, r, `Mark ${summary} as paid?`)}
+                                    onClick={() => setPending({
+                                        mutate: markPaid,
+                                        id: r._id,
+                                        title: 'Mark Paid',
+                                        question: `Mark ${summary} as paid?`,
+                                        confirmLabel: 'Mark paid',
+                                        confirmClass: 'wjBtnPrimary',
+                                    })}
                                 >
                                     Mark paid
                                 </button>
@@ -97,6 +113,22 @@ export default function OpenRequests() {
                     );
                 })}
             </ul>
+            {pending && (
+                <div className="modalOverlay" onClick={() => setPending(null)}>
+                    <div className="modalCard" role="dialog" aria-modal="true" aria-labelledby="rbConfirmTitle" onClick={(e) => e.stopPropagation()}>
+                        <h3 id="rbConfirmTitle">{pending.title}</h3>
+                        <p className="achConfirmText">{pending.question}</p>
+                        <div className="achConfirmActions">
+                            <button type="button" className="wjBtnSecondary" onClick={() => setPending(null)} autoFocus>
+                                Cancel
+                            </button>
+                            <button type="button" className={pending.confirmClass} onClick={confirmPending}>
+                                {pending.confirmLabel}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

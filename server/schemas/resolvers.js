@@ -1,4 +1,4 @@
-const { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen, AchAudit } = require('../models');
+const { Member, User, QBOpen, Approval, Letter, Masjid, Slot, Commitment, ACH, Miqaat, Pledge, Takhmeen } = require('../models');
 const { signToken } = require('../utils/auth');
 const { AuthenticationError, UserInputError } = require('apollo-server-express');
 const { SendHtmlEmail, SendAppointmentEmail } = require('../utils/email');
@@ -17,16 +17,6 @@ const {
     isImageForUser,
 } = require('../utils/ach');
 const { getHealthStats } = require('../utils/healthStats');
-
-async function audit(context, action, targetUser, achId) {
-    await AchAudit.create({
-        action,
-        actorMemberId: context.user.memberId ? String(context.user.memberId) : null,
-        actorName: context.user.memberFullName || null,
-        targetUser,
-        achId,
-    });
-}
 
 async function acceptImage(userId, kind, publicId) {
     if (!isImageForUser(publicId, userId, kind)) {
@@ -1024,7 +1014,6 @@ ${laagatHtml}
                 { schedule, ach: achRecord._id },
             );
 
-            await audit(context, 'submit', userId, achRecord._id);
             await Promise.all(replacedImages.map(destroyImage));
 
             return true;
@@ -1050,7 +1039,6 @@ ${laagatHtml}
             const achRecord = await ACH.findById(achId);
             if (!achRecord) return null;
 
-            await audit(context, 'reveal', achRecord.user, achRecord._id);
             return decryptNumbers(achRecord);
         },
 
@@ -1307,7 +1295,6 @@ ${laagatHtml}
                 { new: true, upsert: true }
             );
 
-            await audit(context, 'checkin-update', userId, achRecord._id);
             await Promise.all(replacedImages.map(destroyImage));
             return true;
         },
@@ -1317,8 +1304,6 @@ ${laagatHtml}
 
             const achRecord = await ACH.findById(achId);
             if (!achRecord) return true;
-
-            await audit(context, 'delete', achRecord.user, achRecord._id);
 
             // Remove the check + signature images from Cloudinary first.
             await Promise.all([
