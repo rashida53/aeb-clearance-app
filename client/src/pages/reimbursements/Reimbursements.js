@@ -4,6 +4,7 @@ import Auth from '../../utils/auth';
 import NewRequest from './components/NewRequest';
 import History from './components/History';
 import OpenRequests from './components/OpenRequests';
+import PaidRequests from './components/PaidRequests';
 import './Reimbursements.css';
 
 export default function Reimbursements() {
@@ -15,6 +16,7 @@ export default function Reimbursements() {
                 <NewRequest />
                 <History />
                 {Auth.isLetterAdmin() && <OpenRequests />}
+                {Auth.isLetterAdmin() && <PaidRequests />}
             </div>
         </>
     );

@@ -129,7 +129,8 @@
   text-transform: uppercase;
 }
 
-.rbField input {
+.rbField input,
+.rbField select {
   width: 100%;
   box-sizing: border-box;
   min-height: 44px;
@@ -154,7 +155,8 @@
   text-align: left;
 }
 
-.rbField input:focus {
+.rbField input:focus,
+.rbField select:focus {
   outline: none;
   border-color: var(--color-gold);
 }

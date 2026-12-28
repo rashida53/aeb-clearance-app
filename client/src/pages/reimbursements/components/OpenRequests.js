@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
-import { FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
-import { GET_OPEN_REIMBURSEMENTS } from '../gql/queries';
+import ReceiptLink from './ReceiptLink';
+import { GET_OPEN_REIMBURSEMENTS, GET_PAID_REIMBURSEMENTS } from '../gql/queries';
 import { MARK_REIMBURSEMENT_PAID, DELETE_REIMBURSEMENT } from '../gql/mutations';
 import { formatAmount, formatDate } from '../format';
 
@@ -34,7 +34,9 @@ export default function OpenRequests() {
         fetchPolicy: 'cache-and-network',
         pollInterval: 5 * 60 * 1000,
     });
-    const [markPaid, { loading: paying }] = useMutation(MARK_REIMBURSEMENT_PAID);
+    const [markPaid, { loading: paying }] = useMutation(MARK_REIMBURSEMENT_PAID, {
+        refetchQueries: [GET_PAID_REIMBURSEMENTS],
+    });
     const [remove, { loading: deleting }] = useMutation(DELETE_REIMBURSEMENT);
     const requests = data?.openReimbursements || [];
 
@@ -74,16 +76,7 @@ export default function OpenRequests() {
                             <CopyValue label="Name" value={r.zelleName} />
                             <CopyValue label="Amount" value={formatAmount(r.amount)} copyValue={r.amount.toFixed(2)} />
                             <div className="rbActions">
-                                {r.receiptUrl && (
-                                    <a className="rbReceiptLink" href={r.receiptUrl} target="_blank" rel="noopener noreferrer">
-                                        Receipt
-                                        {r.receiptVerified ? (
-                                            <FaCheckCircle className="rbVerified" role="img" aria-label="Verified" title="Verified" />
-                                        ) : (
-                                            <FaExclamationCircle className="rbUnverified" role="img" aria-label="Requires manual verification" title="Requires manual verification" />
-                                        )}
-                                    </a>
-                                )}
+                                <ReceiptLink url={r.receiptUrl} verified={r.receiptVerified} />
                                 <button
                                     type="button"
                                     className="rbDeleteBtn"

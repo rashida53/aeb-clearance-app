@@ -231,11 +231,26 @@ type OpenReimbursement {
     zelleName: String
 }
 
+type PaidReimbursement {
+    _id: ID!
+    memberName: String!
+    subcategory: String!
+    amount: Float!
+    purchaseDate: String
+    description: String!
+    createdAt: String!
+    paidAt: String
+    paidBy: String
+    receiptUrl: String
+    receiptVerified: Boolean!
+}
+
 type Query {
     reimbursementCategories: [UmoorCategory!]!
     myPayee: Payee
     myReimbursements: [Reimbursement!]!
     openReimbursements: [OpenReimbursement!]!
+    paidReimbursements(umoor: String!): [PaidReimbursement!]!
     me: LoggedInUser
     getMyOpenBalances(hofIts: String!): [QBOpen]
     getMyQbOpens(userId: ID!): [QBOpen]

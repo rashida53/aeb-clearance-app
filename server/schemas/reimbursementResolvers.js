@@ -116,6 +116,25 @@ module.exports = {
                 };
             });
         },
+
+        paidReimbursements: async (parent, { umoor }, context) => {
+            requireRole(context, REIMBURSEMENT_ADMIN_ROLES);
+
+            const requests = await Reimbursement.find({ status: 'paid', umoor: String(umoor) }).sort({ paidAt: -1 });
+            return requests.map((r) => ({
+                _id: r._id,
+                memberName: r.memberName,
+                subcategory: r.subcategory,
+                amount: r.amount,
+                purchaseDate: r.purchaseDate,
+                description: r.description,
+                createdAt: r.createdAt.toISOString(),
+                paidAt: r.paidAt ? r.paidAt.toISOString() : null,
+                paidBy: r.paidBy,
+                receiptUrl: achImageUrl({ id: r.receipt, format: r.receiptFormat }),
+                receiptVerified: r.receiptCheck === 'verified',
+            }));
+        },
     },
 
     Mutation: {

@@ -50,3 +50,21 @@ export const GET_OPEN_REIMBURSEMENTS = gql`
         }
     }
 `;
+
+export const GET_PAID_REIMBURSEMENTS = gql`
+    query paidReimbursements($umoor: String!) {
+        paidReimbursements(umoor: $umoor) {
+            _id
+            memberName
+            subcategory
+            amount
+            purchaseDate
+            description
+            createdAt
+            paidAt
+            paidBy
+            receiptUrl
+            receiptVerified
+        }
+    }
+`;
