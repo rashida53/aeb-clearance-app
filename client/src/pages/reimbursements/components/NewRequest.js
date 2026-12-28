@@ -76,6 +76,10 @@ export default function NewRequest() {
     const categories = categoryData?.reimbursementCategories || [];
     const selected = categories.find((c) => c.umoor === umoor);
 
+    const complete = Boolean(file)
+        && Number(details.amount) > 0
+        && [details.purchaseDate, details.description, zelle.zelle, zelle.zelleName].every((value) => value.trim());
+
     const chooseUmoor = (name) => {
         if (name) {
             navigate(location.pathname, { state: { umoor: name } });
@@ -104,10 +108,6 @@ export default function NewRequest() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!file) {
-            setError('Add a receipt before submitting.');
-            return;
-        }
         setBusy(true);
         setError('');
         try {
@@ -245,7 +245,7 @@ export default function NewRequest() {
                         </label>
                     </div>
 
-                    <button type="submit" className="btnPrimary" disabled={busy}>
+                    <button type="submit" className="btnPrimary" disabled={busy || !complete}>
                         {busy ? 'Submitting…' : 'Submit'}
                     </button>
                 </form>

@@ -318,3 +318,9 @@
     transition: none;
   }
 }
+
+.rbForm .btnPrimary:disabled {
+  background-color: #c9c9c9;
+  color: #6b6b6b;
+  opacity: 1;
+}
