@@ -52,6 +52,16 @@ function achImageUrl(image) {
     });
 }
 
+function receiptImageUrl(publicId) {
+    return cloudinary.url(publicId, {
+        type: ACH_IMAGE_TYPE,
+        sign_url: true,
+        secure: true,
+        format: 'jpg',
+        transformation: [{ width: 1600, height: 1600, crop: 'limit' }],
+    });
+}
+
 // Deletes an image from Cloudinary by its public_id. No-ops on empty ids and
 // swallows errors so a missing image never blocks the record deletion.
 async function destroyImage(publicId) {
@@ -66,4 +76,4 @@ async function destroyImage(publicId) {
     }
 }
 
-module.exports = { cloudinary, destroyImage, signAchUpload, signReceiptUpload, verifyAchImage, achImageUrl, ACH_IMAGE_TYPE };
+module.exports = { cloudinary, destroyImage, signAchUpload, signReceiptUpload, verifyAchImage, achImageUrl, receiptImageUrl, ACH_IMAGE_TYPE };

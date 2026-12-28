@@ -226,6 +226,7 @@ type OpenReimbursement {
     description: String!
     createdAt: String!
     receiptUrl: String
+    receiptVerified: Boolean!
     zelle: String
     zelleName: String
 }

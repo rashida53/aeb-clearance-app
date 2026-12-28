@@ -41,6 +41,9 @@ function detailRow(label, value) {
 function reimbursementEmail(request) {
     const subject = `Reimbursement Requested for Umoor ${request.umoor}`;
     const amount = `$${request.amount.toFixed(2)}`;
+    const receiptNote = request.receiptCheck === 'verified'
+        ? 'The receipt has been verified.'
+        : 'This receipt requires manual verification.';
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -70,6 +73,7 @@ function reimbursementEmail(request) {
                             <p style="margin:28px 0 0;text-align:center;">
                                 <a href="${REIMBURSEMENTS_URL}" style="display:inline-block;background-color:#00203D;color:#CE9C01;font-size:15px;font-weight:bold;text-decoration:none;padding:14px 28px;border-radius:8px;">View Reimbursements</a>
                             </p>
+                            <p style="margin:24px 0 0;text-align:center;font-size:13px;color:#00203D;">${receiptNote}</p>
                         </td>
                     </tr>
                 </table>

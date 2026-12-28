@@ -206,7 +206,7 @@ export default function NewRequest() {
                 <form className="rbForm" onSubmit={handleSubmit}>
                     <div className="rbPair">
                         <label className="rbField">
-                            <span>Amount ($)</span>
+                            <span>Amount</span>
                             <input type="number" inputMode="decimal" min="0.01" step="0.01" required value={details.amount} onChange={setDetail('amount')} />
                         </label>
                         <label className="rbField">

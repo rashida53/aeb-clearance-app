@@ -288,9 +288,20 @@
 }
 
 .rbReceiptLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-right: auto;
   color: var(--color-navy);
   font-weight: bold;
+}
+
+.rbVerified {
+  color: #2e7d32;
+}
+
+.rbUnverified {
+  color: #c62828;
 }
 
 @keyframes rbTileIn {

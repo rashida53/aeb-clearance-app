@@ -24,4 +24,24 @@ function getChatModel() {
     return model;
 }
 
-module.exports = { getChatModel, modelName };
+const visionModelName = process.env.HF_VISION_MODEL || 'Qwen/Qwen3-VL-30B-A3B-Instruct';
+
+let visionModel;
+function getVisionModel() {
+    if (!token) {
+        throw new Error('HF_API_TOKEN is not set in server/.env');
+    }
+    if (!visionModel) {
+        visionModel = new ChatOpenAI({
+            model: visionModelName,
+            apiKey: token,
+            temperature: 0,
+            timeout: 30 * 1000,
+            maxRetries: 1,
+            configuration: { baseURL: 'https://router.huggingface.co/v1' },
+        });
+    }
+    return visionModel;
+}
+
+module.exports = { getChatModel, getVisionModel, modelName };

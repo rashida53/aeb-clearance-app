@@ -251,7 +251,7 @@ function CommitmentStep({ title, causeName, description, amount, onAmountChange,
                         ))}
                     </div>
                     <div className="wjFormGroupInline wjTotalRow">
-                        <label>Total ($)</label>
+                        <label>Total</label>
                         <input
                             type="number"
                             min="0"
@@ -263,7 +263,7 @@ function CommitmentStep({ title, causeName, description, amount, onAmountChange,
                 </>
             ) : (
                 <div className="wjFormGroupInline">
-                    <label>Amount ($)</label>
+                    <label>Amount</label>
                     <input
                         type="number"
                         value={amount}

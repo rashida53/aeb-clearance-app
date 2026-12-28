@@ -41,3 +41,10 @@ test('builds the subject, escapes member input and links to the page', () => {
     assert.match(html, /Rice &amp; &quot;spices&quot;/);
     assert.match(html, /href="https:\/\/clearance\.austinjamaat\.org\/reimbursements"/);
 });
+
+test('ends with the receipt check result', () => {
+    assert.match(reimbursementEmail({ ...request, receiptCheck: 'verified' }).html, /The receipt has been verified\./);
+    assert.match(reimbursementEmail({ ...request, receiptCheck: 'invalid' }).html, /This receipt requires manual verification\./);
+    assert.match(reimbursementEmail({ ...request, receiptCheck: 'failed' }).html, /This receipt requires manual verification\./);
+    assert.match(reimbursementEmail(request).html, /This receipt requires manual verification\./);
+});

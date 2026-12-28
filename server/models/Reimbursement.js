@@ -42,6 +42,10 @@ const reimbursementSchema = new Schema(
             type: String,
             required: true,
         },
+        receiptCheck: {
+            type: String,
+            enum: ['verified', 'invalid', 'failed'],
+        },
         status: {
             type: String,
             enum: ['open', 'paid'],

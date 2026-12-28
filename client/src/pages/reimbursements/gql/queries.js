@@ -44,6 +44,7 @@ export const GET_OPEN_REIMBURSEMENTS = gql`
             description
             createdAt
             receiptUrl
+            receiptVerified
             zelle
             zelleName
         }

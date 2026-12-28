@@ -18,8 +18,24 @@ const {
     zelleContext,
 } = require('../utils/reimbursement');
 const { sendReimbursementEmail } = require('../utils/reimbursementEmail');
+const { checkReceipt } = require('../utils/receiptCheck');
+
+async function verifyReceipt(request) {
+    try {
+        request.receiptCheck = await checkReceipt(request);
+    } catch (err) {
+        console.error('Receipt check failed for request', String(request._id), err.message);
+        request.receiptCheck = 'failed';
+    }
+    try {
+        await Reimbursement.updateOne({ _id: request._id }, { $set: { receiptCheck: request.receiptCheck } });
+    } catch (err) {
+        console.error('Receipt check save failed for request', String(request._id), err.message);
+    }
+}
 
 async function notifyReimbursement(request, memberId) {
+    await verifyReceipt(request);
     try {
         const member = await Member.findById(memberId);
         await sendReimbursementEmail(request, member && member.email);
@@ -94,6 +110,7 @@ module.exports = {
                     description: r.description,
                     createdAt: r.createdAt.toISOString(),
                     receiptUrl: achImageUrl({ id: r.receipt, format: r.receiptFormat }),
+                    receiptVerified: r.receiptCheck === 'verified',
                     zelle: payee ? readZelle(payee) : null,
                     zelleName: payee ? payee.zelleName : null,
                 };

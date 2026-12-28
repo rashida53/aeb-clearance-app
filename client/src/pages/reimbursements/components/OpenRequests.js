@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
+import { FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
 import { GET_OPEN_REIMBURSEMENTS } from '../gql/queries';
 import { MARK_REIMBURSEMENT_PAID, DELETE_REIMBURSEMENT } from '../gql/mutations';
 import { formatAmount, formatDate } from '../format';
@@ -75,7 +76,12 @@ export default function OpenRequests() {
                             <div className="rbActions">
                                 {r.receiptUrl && (
                                     <a className="rbReceiptLink" href={r.receiptUrl} target="_blank" rel="noopener noreferrer">
-                                        View receipt
+                                        Receipt
+                                        {r.receiptVerified ? (
+                                            <FaCheckCircle className="rbVerified" role="img" aria-label="Verified" title="Verified" />
+                                        ) : (
+                                            <FaExclamationCircle className="rbUnverified" role="img" aria-label="Requires manual verification" title="Requires manual verification" />
+                                        )}
                                     </a>
                                 )}
                                 <button
