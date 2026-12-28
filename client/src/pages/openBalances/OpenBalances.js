@@ -181,14 +181,14 @@ const OpenBalances = () => {
                         </p>
                         <div className="wjContactGrid">
                             <div className="wjContactCard">
-                                <div className="wjContactName">Shk Murtaza bhai Rawat</div>
+                                <div className="wjContactName">M Murtaza bhai Malbari</div>
                                 <div className="wjContactDesignation">Secretary</div>
-                                <a href="tel:8325268734" className="wjContactPhone">832-526-8734</a>
+                                <a href="tel:6318381740" className="wjContactPhone">631-838-1740</a>
                             </div>
                             <div className="wjContactCard">
-                                <div className="wjContactName">M Taaha bhai Bhora</div>
+                                <div className="wjContactName">M Huzefa bhai Sanjeliwala</div>
                                 <div className="wjContactDesignation">Treasurer</div>
-                                <a href="tel:6823653910" className="wjContactPhone">682-365-3910</a>
+                                <a href="tel:5124846716" className="wjContactPhone">512-484-6716</a>
                             </div>
                             <div className="wjContactCard">
                                 <div className="wjContactName">M Murtaza bhai Kutianawala</div>

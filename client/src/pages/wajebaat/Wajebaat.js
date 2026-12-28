@@ -86,9 +86,14 @@ function IntroStep({ onNext }) {
             </p>
             <div className="wjContactGrid">
                 <div className="wjContactCard">
-                    <div className="wjContactName">M Taaha bhai Bhora</div>
+                    <div className="wjContactName">M Murtaza bhai Malbari</div>
+                    <div className="wjContactDesignation">Secretary / Umoor Taalimiyah</div>
+                    <a href="tel:6318381740" className="wjContactPhone">631-838-1740</a>
+                </div>
+                <div className="wjContactCard">
+                    <div className="wjContactName">M Huzefa bhai Sanjeliwala</div>
                     <div className="wjContactDesignation">Treasurer</div>
-                    <a href="tel:6823653910" className="wjContactPhone">682-365-3910</a>
+                    <a href="tel:5124846716" className="wjContactPhone">512-484-6716</a>
                 </div>
                 <div className="wjContactCard">
                     <div className="wjContactName">M Murtaza bhai Kutianawala</div>
@@ -96,13 +101,8 @@ function IntroStep({ onNext }) {
                     <a href="tel:5126585643" className="wjContactPhone">512-658-5643</a>
                 </div>
                 <div className="wjContactCard">
-                    <div className="wjContactName">M Murtaza bhai Malbari</div>
-                    <div className="wjContactDesignation">Taalimiyah Coordinator</div>
-                    <a href="tel:6318381740" className="wjContactPhone">631-838-1740</a>
-                </div>
-                <div className="wjContactCard">
                     <div className="wjContactName">M Hamza bhai Karachiwala</div>
-                    <div className="wjContactDesignation">FMB Coordinator</div>
+                    <div className="wjContactDesignation">Umoor FMB</div>
                     <a href="tel:6143776967" className="wjContactPhone">614-377-6967</a>
                 </div>
             </div>

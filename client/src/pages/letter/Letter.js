@@ -219,8 +219,8 @@ export default function Letter() {
                         Please contact a member of Umoor Maaliyah regarding your open pledges as they require a payment plan:
                         <ul className="letterPledgeWarningList">
                             <li><strong>M Murtaza bhai Kutianawala</strong> — (512) 658-5643</li>
-                            <li><strong>M Taaha bhai Bhora</strong> — (682) 365-3910</li>
-                            <li><strong>Shk Murtaza bhai Rawat</strong> — (832) 526-8734</li>
+                            <li><strong>M Huzefa bhai Sanjeliwala</strong> — (512) 484-6716</li>
+                            <li><strong>M Murtaza bhai Malbari</strong> — (631) 838-1740</li>
                         </ul>
                     </div>
                 )}
