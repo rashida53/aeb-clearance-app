@@ -250,7 +250,16 @@ export default function MasjidBuild({ pledgedFraction, paidFraction, onProgress,
             }
 
             const radius = Math.hypot(DX, DY, DZ) / 2;
-            const scenery = buildScenery({ radius });
+            let halfX = 0;
+            let halfZ = 0;
+            for (let i = 0; i < bricks.count; i++) {
+                const size = sizeOf(bricks.data[i * 5 + 3]);
+                const x = bricks.data[i * 5] - DX / 2;
+                const z = bricks.data[i * 5 + 2] - DZ / 2;
+                halfX = Math.max(halfX, -x + 0.5, x + size - 0.5);
+                halfZ = Math.max(halfZ, -z + 0.5, z + size - 0.5);
+            }
+            const scenery = buildScenery({ radius, halfX, halfZ, ftPerBrick: bricks.ftPerBrick });
             scene.fog = scenery.fog;
             scene.add(scenery.group, solid, glass, ghostInterior, ghost);
 

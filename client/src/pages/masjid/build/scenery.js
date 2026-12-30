@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-const ZENITH = new THREE.Color('#3f86d4');
-const HORIZON = new THREE.Color('#d8ebf8');
+const ZENITH = new THREE.Color('#2c67ae');
+const HORIZON = new THREE.Color('#96bddf');
 
 const seeded = (seed) => () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -55,7 +55,82 @@ function cloudTexture(rand) {
     return texture;
 }
 
-export function buildScenery({ radius }) {
+const MEADOW_MARGIN_FT = 32;
+const RIVER_WIDTH_FT = 34;
+const BANK_DEPTH_FT = 4;
+const WATER_DROP_FT = 1.4;
+const CORNER_STEPS = 12;
+
+function outline(halfX, halfZ, corner, offset) {
+    const r = corner + offset;
+    const cx = halfX + offset - r;
+    const cz = halfZ + offset - r;
+    const points = [];
+    [[cx, cz], [-cx, cz], [-cx, -cz], [cx, -cz]].forEach(([x, z], quadrant) => {
+        for (let i = 0; i <= CORNER_STEPS; i++) {
+            const angle = (quadrant + i / CORNER_STEPS) * (Math.PI / 2);
+            points.push([x + Math.cos(angle) * r, z + Math.sin(angle) * r]);
+        }
+    });
+    return points;
+}
+
+function ribbon(rings) {
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const count = rings[0].points.length;
+    rings.forEach(({ points, y, color, alpha }) => {
+        const c = new THREE.Color(color);
+        points.forEach(([x, z]) => {
+            positions.push(x, y, z);
+            colors.push(c.r, c.g, c.b, alpha);
+        });
+    });
+    for (let ring = 0; ring < rings.length - 1; ring++) {
+        for (let i = 0; i < count; i++) {
+            const a = ring * count + i;
+            const b = ring * count + ((i + 1) % count);
+            indices.push(a, b, a + count, b, b + count, a + count);
+        }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+function buildTrees(spots, foot, rand) {
+    const trunkGeometry = new THREE.CylinderGeometry(0.35, 0.55, 1, 8);
+    const leafGeometry = new THREE.IcosahedronGeometry(1, 1);
+    const trunkMaterial = new THREE.MeshLambertMaterial({ color: '#7a5a3c' });
+    const leafMaterials = ['#4f7f3a', '#5e9142', '#44703a'].map(
+        (color) => new THREE.MeshLambertMaterial({ color, flatShading: true })
+    );
+    const group = new THREE.Group();
+    const add = (geometry, material, position, scale) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        mesh.scale.set(...scale);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+    };
+    spots.forEach(([x, z], i) => {
+        const height = (18 + rand() * 7) * foot;
+        const spread = (4.2 + rand() * 0.8) * foot;
+        const material = leafMaterials[i % leafMaterials.length];
+        add(trunkGeometry, trunkMaterial, [x, height * 0.22, z], [foot * 1.3, height * 0.44, foot * 1.3]);
+        add(leafGeometry, material, [x, height * 0.6, z], [spread, height * 0.26, spread]);
+        add(leafGeometry, material, [x + spread * 0.3, height * 0.5, z - spread * 0.2], [spread * 0.7, height * 0.17, spread * 0.7]);
+        add(leafGeometry, material, [x - spread * 0.2, height * 0.79, z + spread * 0.15], [spread * 0.7, height * 0.21, spread * 0.7]);
+    });
+    return { group, disposables: [trunkGeometry, leafGeometry, trunkMaterial, ...leafMaterials] };
+}
+
+export function buildScenery({ radius, halfX, halfZ, ftPerBrick = 1 }) {
     const group = new THREE.Group();
     const disposables = [];
     const skyRadius = radius * 14;
@@ -76,21 +151,69 @@ export function buildScenery({ radius }) {
     group.add(sky);
     disposables.push(skyGeometry, skyMaterial);
 
+    const foot = 1 / ftPerBrick;
+    const margin = MEADOW_MARGIN_FT * foot;
+    const riverWidth = RIVER_WIDTH_FT * foot;
+    const bankDepth = BANK_DEPTH_FT * foot;
+    const waterLevel = -WATER_DROP_FT * foot;
+    const ring = (offset) => outline(halfX, halfZ, 0, margin + offset);
+    const shore = ring(0);
+
     const grass = grassTexture();
-    const groundRadius = radius * 12;
-    grass.repeat.set(groundRadius / 18, groundRadius / 18);
-    const groundGeometry = new THREE.CircleGeometry(groundRadius, 96);
+    grass.repeat.set(1 / 18, 1 / 18);
+    const groundGeometry = new THREE.ShapeGeometry(new THREE.Shape(shore.map(([x, z]) => new THREE.Vector2(x, -z))));
     const groundMaterial = new THREE.MeshLambertMaterial({ map: grass, color: '#dfe6d2' });
     const ground = new THREE.Mesh(groundGeometry, groundMaterial);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
-    group.add(ground);
-    disposables.push(grass, groundGeometry, groundMaterial);
+
+    const bankGeometry = ribbon([
+        { points: shore, y: 0, color: '#8a7350', alpha: 1 },
+        { points: ring(foot), y: -bankDepth, color: '#6e5c40', alpha: 1 },
+    ]);
+    const bedGeometry = ribbon([
+        { points: ring(foot), y: -bankDepth, color: '#6e6a4c', alpha: 1 },
+        { points: ring(riverWidth * 0.65), y: -bankDepth, color: '#4f6d68', alpha: 1 },
+        { points: ring(riverWidth), y: -bankDepth, color: '#4f6d68', alpha: 0 },
+    ]);
+    const landMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide });
+    const bank = new THREE.Mesh(bankGeometry, landMaterial);
+    const bed = new THREE.Mesh(bedGeometry, landMaterial);
+
+    const waterGeometry = ribbon([
+        { points: shore, y: waterLevel, color: '#bfe6ee', alpha: 0.75 },
+        { points: ring(3 * foot), y: waterLevel, color: '#4fa3c7', alpha: 0.55 },
+        { points: ring(riverWidth * 0.65), y: waterLevel, color: '#3f8fc0', alpha: 0.55 },
+        { points: ring(riverWidth), y: waterLevel, color: '#8cc4e4', alpha: 0 },
+    ]);
+    const waterMaterial = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        roughness: 0.2,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+    });
+    const water = new THREE.Mesh(waterGeometry, waterMaterial);
+
+    const inset = margin * 0.55;
+    const spots = [
+        [-0.8 * halfX, halfZ + inset],
+        [0.45 * halfX, halfZ + inset],
+        [halfX + inset, -0.35 * halfZ],
+        [-halfX - inset, -0.3 * halfZ],
+        [0.1 * halfX, -halfZ - inset],
+    ];
+    const trees = buildTrees(spots, foot, seeded(41));
+
+    group.add(ground, bank, bed, water, trees.group);
+    disposables.push(grass, groundGeometry, groundMaterial, bankGeometry, bedGeometry, landMaterial);
+    disposables.push(waterGeometry, waterMaterial, ...trees.disposables);
 
     const rand = seeded(23);
     for (let i = 0; i < 9; i++) {
         const texture = cloudTexture(rand);
-        const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, fog: false, opacity: 0.85 + rand() * 0.15 });
+        const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, fog: false, opacity: 0.6 + rand() * 0.15 });
         const cloud = new THREE.Sprite(material);
         const azimuth = (i / 9) * Math.PI * 2 + rand() * 0.5;
         const elevation = 0.035 + rand() * 0.11;
