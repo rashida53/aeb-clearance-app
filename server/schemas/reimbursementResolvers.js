@@ -44,13 +44,22 @@ async function notifyReimbursement(request, memberId) {
     }
 }
 
-function readZelle(payee) {
+function readZelle(record) {
     try {
-        return decrypt(payee.zelle, zelleContext(payee.member));
+        return decrypt(record.zelle, zelleContext(record.member));
     } catch (err) {
-        console.error('Zelle decrypt failed for payee', String(payee._id), err.message);
+        console.error('Zelle decrypt failed for record', String(record._id), err.message);
         return null;
     }
+}
+
+async function preserveZelle(memberId) {
+    const previous = await Payee.findOne({ member: memberId });
+    if (!previous) return;
+    await Reimbursement.updateMany(
+        { member: memberId, zelle: { $exists: false } },
+        { $set: { zelle: previous.zelle, zelleName: previous.zelleName } },
+    );
 }
 
 async function readReceiptFormat(publicId) {
@@ -99,7 +108,7 @@ module.exports = {
             const payeeByMember = new Map(payees.map((p) => [String(p.member), p]));
 
             return requests.map((r) => {
-                const payee = payeeByMember.get(String(r.member));
+                const payee = r.zelle ? r : payeeByMember.get(String(r.member));
                 return {
                     _id: r._id,
                     memberName: r.memberName,
@@ -158,6 +167,7 @@ module.exports = {
             }
             const receiptFormat = await readReceiptFormat(args.receipt);
 
+            await preserveZelle(memberId);
             await Payee.findOneAndUpdate(
                 { member: memberId },
                 { $set: { zelle, zelleName } },
@@ -173,6 +183,8 @@ module.exports = {
                 description,
                 receipt: args.receipt,
                 receiptFormat,
+                zelle,
+                zelleName,
             });
 
             notifyReimbursement(request, memberId);

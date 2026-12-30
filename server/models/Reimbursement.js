@@ -46,6 +46,12 @@ const reimbursementSchema = new Schema(
             type: String,
             enum: ['verified', 'invalid', 'failed'],
         },
+        zelle: {
+            type: String,
+        },
+        zelleName: {
+            type: String,
+        },
         status: {
             type: String,
             enum: ['open', 'paid'],
