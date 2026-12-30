@@ -3782,3 +3782,143 @@ label {
   min-width: 0;
   width: auto;
 }
+
+.masjidBuildStage {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #5b98da 0%, #d8ebf8 58%, #7fb257 58%, #6ea64a 100%);
+}
+
+.masjidBuildCanvas {
+  width: 100%;
+  height: 480px;
+  cursor: grab;
+}
+
+.masjidBuildCanvas:active {
+  cursor: grabbing;
+}
+
+.masjidBuildCanvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.masjidBuildLegend {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-navy);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.masjidBuildLegendRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.masjidBuildSwatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.masjidBuildSwatchGlass {
+  background: rgba(214, 230, 246, 0.85);
+  border: 1px solid #a9bfd6;
+}
+
+.masjidBuildSwatchColor {
+  background: linear-gradient(135deg, #f6d2b2 0%, #f6d2b2 50%, #f7f0e4 50%, #f7f0e4 100%);
+  border: 1px solid #d9b896;
+}
+
+.masjidBuildReplay {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.masjidBuildStats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.masjidBuildStats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.masjidBuildStats > div:last-child {
+  align-items: flex-end;
+}
+
+.masjidBuildStats > div:nth-child(2):not(:last-child) {
+  align-items: center;
+}
+
+.masjidBuildZoom {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.masjidBuildZoom button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-gold);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-navy);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (max-width: 600px) {
+  .masjidBuildCanvas {
+    height: 340px;
+  }
+
+  .masjidBuildZoom {
+    top: auto;
+    bottom: 14px;
+    left: 14px;
+    right: auto;
+    flex-direction: row;
+  }
+
+  .masjidBuildReplay {
+    min-height: 36px;
+  }
+
+  .masjidBuildStats {
+    gap: 8px;
+    font-size: 0.85rem;
+  }
+
+  .masjidBuildLegend {
+    font-size: 0.78rem;
+  }
+}

@@ -4,6 +4,7 @@ import Nav from '../../components/Nav';
 import NiyyatAmount from '../../components/NiyyatAmount';
 import { GET_MASJID_DASHBOARD, GET_ALL_ACTIVE_USERS, GET_MASJID_NIYYAT_FOR_USER } from './gql/queries';
 import { UPSERT_MASJID_NIYYAT } from './gql/mutations';
+import MasjidBuild, { hasWebGl } from './build/MasjidBuild';
 
 const formatWholeCurrency = (amount) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount);
@@ -64,6 +65,74 @@ function OverallBar({ t1, adaa }) {
                         <NiyyatAmount full={formatWholeCurrency(displayAdaa)} short={formatMillions(displayAdaa)} />
                     </div>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+const MASJID_GOAL = Number(process.env.REACT_APP_MASJID_GOAL) || 12000000;
+
+function OverallBuild({ t1, adaa }) {
+    const goal = MASJID_GOAL > 0 ? MASJID_GOAL : t1;
+    const pledgedFraction = goal > 0 ? Math.min(t1 / goal, 1) : 0;
+    const paidFraction = goal > 0 ? Math.min(adaa / goal, 1) : 0;
+    const [progress, setProgress] = useState({ pledged: 0, paid: 0 });
+    const [replayKey, setReplayKey] = useState(0);
+
+    if (!hasWebGl()) return <OverallBar t1={t1} adaa={adaa} />;
+
+    const shownT1 = Math.round(t1 * progress.pledged);
+    const shownAdaa = Math.round(adaa * progress.paid);
+    const hasGoal = MASJID_GOAL > 0;
+    const niyyatPct = Math.round(pledgedFraction * 100 * progress.pledged);
+    const adaaPct = Math.round((t1 > 0 ? adaa / t1 : 0) * 100 * progress.paid);
+
+    return (
+        <div className="adminSection masjidBuildSection">
+            <h2 className="adminSectionTitle">Overall</h2>
+            <div className="masjidBuildStage">
+                <MasjidBuild
+                    pledgedFraction={pledgedFraction}
+                    paidFraction={paidFraction}
+                    replayKey={replayKey}
+                    onProgress={setProgress}
+                />
+                <div className="masjidBuildLegend">
+                    <div className="masjidBuildLegendRow">
+                        <span className="masjidBuildSwatch masjidBuildSwatchGlass" />
+                        <span>Niyyat{hasGoal ? ` · ${niyyatPct}% of goal` : ''}</span>
+                    </div>
+                    <div className="masjidBuildLegendRow">
+                        <span className="masjidBuildSwatch masjidBuildSwatchColor" />
+                        <span>Adaa · {adaaPct}% of Niyyat</span>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    className="masjidBuildReplay"
+                    onClick={() => {
+                        setProgress({ pledged: 0, paid: 0 });
+                        setReplayKey((k) => k + 1);
+                    }}
+                >
+                    Replay
+                </button>
+            </div>
+            <div className="masjidBuildStats">
+                <div>
+                    <span className="niyyatMilestoneName">Adaa</span>
+                    <NiyyatAmount full={formatWholeCurrency(shownAdaa)} short={formatMillions(shownAdaa)} />
+                </div>
+                <div>
+                    <span className="niyyatMilestoneName">Niyyat</span>
+                    <NiyyatAmount full={formatWholeCurrency(shownT1)} short={formatMillions(shownT1)} />
+                </div>
+                {hasGoal && (
+                    <div>
+                        <span className="niyyatMilestoneName">Goal</span>
+                        <NiyyatAmount full={formatMillions(goal)} short={formatMillions(goal)} />
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -294,7 +363,7 @@ export default function MasjidPage() {
                     <p>Loading...</p>
                 ) : (
                     <>
-                        <OverallBar t1={totalT1} adaa={totalAdaa} />
+                        <OverallBuild t1={totalT1} adaa={totalAdaa} />
                         <TakhmeenForm onSaved={refetch} />
                         <MasjidTable rows={rows} />
                     </>

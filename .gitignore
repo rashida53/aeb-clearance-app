@@ -10,3 +10,6 @@ client/.env
 **/gcp-key.json
 **/*service-account*.json
 **/*-sa.json
+
+# Architectural drawings and source STLs (large, private)
+Austin_Mosque_Detail_Review/
