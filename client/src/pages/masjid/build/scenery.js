@@ -55,24 +55,28 @@ function cloudTexture(rand) {
     return texture;
 }
 
-const MEADOW_MARGIN_FT = 32;
+const SHORE_GAP_FT = 9;
 const RIVER_WIDTH_FT = 34;
 const BANK_DEPTH_FT = 4;
 const WATER_DROP_FT = 1.4;
-const CORNER_STEPS = 12;
+const COAST_STEPS = 180;
+const COAST_POWER = 3;
 
-function outline(halfX, halfZ, corner, offset) {
-    const r = corner + offset;
-    const cx = halfX + offset - r;
-    const cz = halfZ + offset - r;
-    const points = [];
-    [[cx, cz], [-cx, cz], [-cx, -cz], [cx, -cz]].forEach(([x, z], quadrant) => {
-        for (let i = 0; i <= CORNER_STEPS; i++) {
-            const angle = (quadrant + i / CORNER_STEPS) * (Math.PI / 2);
-            points.push([x + Math.cos(angle) * r, z + Math.sin(angle) * r]);
-        }
+function coastRadius(angle, a, b) {
+    const base = Math.pow(
+        Math.pow(Math.abs(Math.cos(angle)) / a, COAST_POWER) + Math.pow(Math.abs(Math.sin(angle)) / b, COAST_POWER),
+        -1 / COAST_POWER
+    );
+    const wobble = 0.07 * Math.sin(3 * angle + 1) + 0.05 * Math.sin(5 * angle + 4) + 0.025 * Math.sin(11 * angle + 2);
+    return base * (1.08 + wobble);
+}
+
+function outline(a, b, offset) {
+    return Array.from({ length: COAST_STEPS }, (_, i) => {
+        const angle = (i / COAST_STEPS) * Math.PI * 2;
+        const r = coastRadius(angle, a, b) + offset;
+        return [Math.cos(angle) * r, Math.sin(angle) * r];
     });
-    return points;
 }
 
 function ribbon(rings) {
@@ -152,11 +156,13 @@ export function buildScenery({ radius, halfX, halfZ, ftPerBrick = 1 }) {
     disposables.push(skyGeometry, skyMaterial);
 
     const foot = 1 / ftPerBrick;
-    const margin = MEADOW_MARGIN_FT * foot;
+    const cornerScale = Math.pow(2, 1 / COAST_POWER);
+    const coastA = (halfX + SHORE_GAP_FT * foot) * cornerScale;
+    const coastB = (halfZ + SHORE_GAP_FT * foot) * cornerScale;
     const riverWidth = RIVER_WIDTH_FT * foot;
     const bankDepth = BANK_DEPTH_FT * foot;
     const waterLevel = -WATER_DROP_FT * foot;
-    const ring = (offset) => outline(halfX, halfZ, 0, margin + offset);
+    const ring = (offset) => outline(coastA, coastB, offset);
     const shore = ring(0);
 
     const grass = grassTexture();
@@ -196,14 +202,11 @@ export function buildScenery({ radius, halfX, halfZ, ftPerBrick = 1 }) {
     });
     const water = new THREE.Mesh(waterGeometry, waterMaterial);
 
-    const inset = margin * 0.55;
-    const spots = [
-        [-0.8 * halfX, halfZ + inset],
-        [0.45 * halfX, halfZ + inset],
-        [halfX + inset, -0.35 * halfZ],
-        [-halfX - inset, -0.3 * halfZ],
-        [0.1 * halfX, -halfZ - inset],
-    ];
+    const spots = [0.6, 1.95, 2.85, 4.35, 6.0].map((angle) => {
+        const wall = Math.min(halfX / Math.abs(Math.cos(angle)), halfZ / Math.abs(Math.sin(angle)));
+        const r = (wall + coastRadius(angle, coastA, coastB)) / 2;
+        return [Math.cos(angle) * r, Math.sin(angle) * r];
+    });
     const trees = buildTrees(spots, foot, seeded(41));
 
     group.add(ground, bank, bed, water, trees.group);

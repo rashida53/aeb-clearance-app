@@ -326,3 +326,13 @@
   color: #6b6b6b;
   opacity: 1;
 }
+
+.rbDrop.rbCamera {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .rbDrop.rbCamera {
+    display: flex;
+  }
+}

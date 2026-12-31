@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildScenery } from './scenery';
-import { loadBricks, PALETTE, SHADE_RANGE, INTERIOR_COLORS, FLOOR_COLORS, colorOf, sizeOf } from './bricks';
+import { loadBricks, edgeCells, PALETTE, SHADE_RANGE, INTERIOR_COLORS, FLOOR_COLORS, colorOf, sizeOf } from './bricks';
 
 const BRICKS_URL = `${process.env.PUBLIC_URL || ''}/masjid-bricks.bin`;
 const FALL_SECONDS = 0.6;
@@ -249,6 +249,17 @@ export default function MasjidBuild({ pledgedFraction, paidFraction, onProgress,
                 }
             }
 
+            const edges = edgeCells(bricks);
+            const edgeGeometry = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+            const edgeMaterial = new THREE.MeshBasicMaterial({ color: '#1c2b40' });
+            const edgeLines = new THREE.InstancedMesh(edgeGeometry, edgeMaterial, Math.max(1, edges.length / 3));
+            edgeLines.count = edges.length / 3;
+            edgeLines.frustumCulled = false;
+            for (let i = 0; i < edgeLines.count; i++) {
+                m.makeTranslation(edges[i * 3] + offset.x, edges[i * 3 + 1] + offset.y, edges[i * 3 + 2] + offset.z);
+                edgeLines.setMatrixAt(i, m);
+            }
+
             const radius = Math.hypot(DX, DY, DZ) / 2;
             let halfX = 0;
             let halfZ = 0;
@@ -261,7 +272,7 @@ export default function MasjidBuild({ pledgedFraction, paidFraction, onProgress,
             }
             const scenery = buildScenery({ radius, halfX, halfZ, ftPerBrick: bricks.ftPerBrick });
             scene.fog = scenery.fog;
-            scene.add(scenery.group, solid, glass, ghostInterior, ghost);
+            scene.add(scenery.group, edgeLines, solid, glass, ghostInterior, ghost);
 
             camera.near = radius * 0.05;
             camera.far = radius * 40;
@@ -395,9 +406,9 @@ export default function MasjidBuild({ pledgedFraction, paidFraction, onProgress,
             if (prefersReducedMotion || pledgedCount === 0) finishInstantly();
 
             cleanupScene = () => {
-                [glassGeometry, solidGeometry, ghostGeometry, solidMaterial, glassMaterial, ghostMaterial, ghostInteriorMaterial].forEach((r) => r.dispose());
+                [glassGeometry, solidGeometry, ghostGeometry, solidMaterial, glassMaterial, ghostMaterial, ghostInteriorMaterial, edgeGeometry, edgeMaterial].forEach((r) => r.dispose());
                 scenery.dispose();
-                [solid, glass, ghost, ghostInterior].forEach((mesh) => mesh.dispose());
+                [solid, glass, ghost, ghostInterior, edgeLines].forEach((mesh) => mesh.dispose());
             };
         });
 

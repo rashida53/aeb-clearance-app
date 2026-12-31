@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@apollo/client';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FaReceipt } from 'react-icons/fa';
+import { FaCamera, FaReceipt } from 'react-icons/fa';
 import { uploadAchImage as uploadImage } from '../../../utils/cloudinary';
 import { GET_CATEGORIES, GET_MY_PAYEE, GET_MY_REIMBURSEMENTS, GET_OPEN_REIMBURSEMENTS } from '../gql/queries';
 import { REIMBURSEMENT_UPLOAD_TICKET, SUBMIT_REIMBURSEMENT } from '../gql/mutations';
@@ -47,6 +47,7 @@ export default function NewRequest() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const fileRef = useRef(null);
+    const cameraRef = useRef(null);
     const uploadedRef = useRef(null);
     const navigate = useNavigate();
     const location = useLocation();
@@ -228,9 +229,21 @@ export default function NewRequest() {
                             hidden
                             onChange={(e) => chooseFile(e.target.files[0])}
                         />
+                        <input
+                            ref={cameraRef}
+                            type="file"
+                            accept="image/*"
+                            capture="user"
+                            hidden
+                            onChange={(e) => chooseFile(e.target.files[0])}
+                        />
+                        <button type="button" className="rbDrop rbCamera" onClick={() => cameraRef.current.click()} disabled={busy}>
+                            <FaCamera aria-hidden="true" />
+                            <span>Take a photo</span>
+                        </button>
                         <button type="button" className="rbDrop" onClick={() => fileRef.current.click()} disabled={busy}>
                             <FaReceipt aria-hidden="true" />
-                            <span>{file ? file.name : 'Add a photo of the receipt'}</span>
+                            <span>{file ? file.name : 'Choose a photo of the receipt'}</span>
                         </button>
                     </div>
 

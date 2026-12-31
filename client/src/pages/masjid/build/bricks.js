@@ -67,6 +67,36 @@ export function bricksFromSolid(solid, dims) {
     return { dims, count: out.length / 5, data: Uint16Array.from(out) };
 }
 
+export function edgeCells(bricks) {
+    const [DX, DY, DZ] = bricks.dims;
+    const occupied = new Uint8Array(DX * DY * DZ);
+    const at = (x, y, z) =>
+        x >= 0 && y >= 0 && z >= 0 && x < DX && y < DY && z < DZ && occupied[(x * DY + y) * DZ + z] === 1;
+    const cells = [];
+    for (let i = 0; i < bricks.count; i++) {
+        const [x, y, z, packed] = bricks.data.subarray(i * 5, i * 5 + 4);
+        if (INTERIOR_COLORS.has(colorOf(packed))) continue;
+        const size = sizeOf(packed);
+        for (let dx = 0; dx < size; dx++)
+            for (let dy = 0; dy < size; dy++)
+                for (let dz = 0; dz < size; dz++) {
+                    if (x + dx >= DX || y + dy >= DY || z + dz >= DZ) continue;
+                    occupied[((x + dx) * DY + y + dy) * DZ + z + dz] = 1;
+                    cells.push(x + dx, y + dy, z + dz);
+                }
+    }
+    const edges = [];
+    for (let i = 0; i < cells.length; i += 3) {
+        const [x, y, z] = [cells[i], cells[i + 1], cells[i + 2]];
+        const openAxes =
+            (!at(x - 1, y, z) || !at(x + 1, y, z)) +
+            (!at(x, y - 1, z) || !at(x, y + 1, z)) +
+            (!at(x, y, z - 1) || !at(x, y, z + 1));
+        if (openAxes >= 2) edges.push(x, y, z);
+    }
+    return edges;
+}
+
 function parseBin(buffer) {
     const view = new DataView(buffer);
     const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
