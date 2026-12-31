@@ -251,7 +251,7 @@ export default function MasjidBuild({ pledgedFraction, paidFraction, onProgress,
 
             const edges = edgeCells(bricks);
             const edgeGeometry = new THREE.BoxGeometry(0.7, 0.7, 0.7);
-            const edgeMaterial = new THREE.MeshBasicMaterial({ color: '#1c2b40' });
+            const edgeMaterial = new THREE.MeshBasicMaterial({ color: '#8a6424' });
             const edgeLines = new THREE.InstancedMesh(edgeGeometry, edgeMaterial, Math.max(1, edges.length / 3));
             edgeLines.count = edges.length / 3;
             edgeLines.frustumCulled = false;
